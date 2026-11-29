@@ -7,8 +7,6 @@ chapter: false
 pre: "<b> 5.2. </b>"
 ---
 
-# 5.2. PREREQUISITES
-
 ## EDGE DRIVER DROWSINESS MONITORING SYSTEM
 
 ### 1. Project Overview
