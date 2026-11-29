@@ -5,8 +5,6 @@ weight: 1
 chapter: false
 pre: "<b> 5.3.1. </b>"
 ---
-# 5.3.1. FASTAPI AI BACKEND & LOCAL REST API SYSTEM (MEDIAPIPE + MOBILENETV3)
-
 In this step, we launch the **FastAPI Local Backend** on the Edge Device, corresponding to **Steps 2, 3, and 4** in the system architecture. We verify that both **MediaPipe Face Landmarker** and **MobileNetV3-Small** are successfully loaded into memory and inspect the local REST API endpoints through **FastAPI Swagger UI**.
 
 ---
