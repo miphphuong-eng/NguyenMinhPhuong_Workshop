@@ -6,6 +6,9 @@ weight: 1
 chapter: false
 pre: "<b> 5.1. </b>"
 ---
+
+# 5.1. SYSTEM OVERVIEW & ARCHITECTURE
+
 Before implementing the system on the Edge Device and AWS Management Console, it is important to understand the overall architecture of the **FCAJ – Driver Drowsiness & Distraction Detection System**.
 
 The system follows a **Hybrid Edge-Cloud Architecture**, combining local Artificial Intelligence (AI) processing on the Edge Device with AWS Serverless services in the Cloud.
