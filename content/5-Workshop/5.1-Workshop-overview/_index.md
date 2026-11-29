@@ -5,6 +5,7 @@ weight: 1
 chapter: false
 pre: "<b> 5.1. </b>"
 ---
+
 Before implementing the system on the Edge Device and AWS Management Console, it is important to understand the overall architecture of the **FCAJ – Driver Drowsiness & Distraction Detection System**.
 
 The system follows a **Hybrid Edge-Cloud Architecture**, combining local Artificial Intelligence (AI) processing on the Edge Device with AWS Serverless services in the Cloud.
@@ -21,9 +22,7 @@ This separation reduces alert latency, protects user privacy, and minimizes the 
 ## 1. Overall System Architecture
 
 <div style="text-align: center; margin: 20px 0;">
-  <img src="/NguyenMinhPhuong_Workshop/images/fcaj-architecture-diagram.jpg"
-       alt="FCAJ Driver Drowsiness and Distraction Detection System Architecture"
-       style="width: 100%; max-width: 1200px; border-radius: 8px;">
+  <img src="/NguyenMinhPhuong_Workshop/images/fcaj-architecture-diagram.jpg" alt="FCAJ Architecture Diagram" style="width: 90%; max-width: 1200px; border-radius: 8px;">
   <p><em>Figure 1 - Overall Hybrid Edge-Cloud Architecture of the Driver Drowsiness & Distraction Detection System.</em></p>
 </div>
 
