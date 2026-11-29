@@ -1,10 +1,14 @@
 
 ---
-title: "5.2. Prerequisites"
+title: "5.2 Prerequisites"
 date: 2026-11-29
 weight: 2
 chapter: false
+pre: "<b> 5.2. </b>"
 ---
+
+# 5.2. PREREQUISITES
+
 ## EDGE DRIVER DROWSINESS MONITORING SYSTEM
 
 ### 1. Project Overview
