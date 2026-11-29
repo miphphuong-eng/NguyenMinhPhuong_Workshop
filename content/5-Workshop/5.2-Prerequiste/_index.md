@@ -1,4 +1,3 @@
-
 ---
 title: "Prerequisites"
 date: 2026-11-29
@@ -6,390 +5,147 @@ weight: 2
 chapter: false
 pre: "<b> 5.2. </b>"
 ---
-
-## EDGE DRIVER DROWSINESS MONITORING SYSTEM
-
-### 1. Project Overview
-
-The Edge Driver Drowsiness Monitoring System is an AI-powered application designed to detect driver drowsiness, yawning, and distraction in real time using computer vision.
-
-The system consists of two independent processing flows:
-
-- **Flow 1 – Local Edge AI:** Processes webcam frames directly on the Edge device (Laptop), detects driver behaviors, and triggers immediate Vietnamese voice alerts through the laptop speaker.
-- **Flow 2 – AWS Serverless Cloud:** Receives event metadata from the Edge device, stores monitoring records, and provides a Web Dashboard for viewing event history and statistics.
-
-The Edge application continues detecting driver behaviors and generating local alerts even when the Internet connection is unavailable. Once connectivity is restored, pending events are automatically synchronized with AWS.
-
-Following the Privacy-by-Design principle, the system only sends event metadata to the Cloud instead of continuously uploading driver images or video footage.
+Before deploying and testing the **FCAJ – Driver Drowsiness & Distraction Detection System**, we must prepare the development environment for both **Flow 1 (Local Edge AI)** and **Flow 2 (AWS Serverless Cloud)**. This includes verifying local runtime tools, cloning the repository, inspecting the pretrained AI model checkpoints, installing software dependencies, and configuring our AWS account in the **Asia Pacific (Singapore) – `ap-southeast-1`** region.
 
 ---
 
-### 2. Flow 1 – Local Edge AI Environment
+## 1. Local Edge Hardware & Software Requirements
 
-#### 2.1. GitHub Repository and Source Code Structure
+Because the Edge application executes real-time computer vision inference locally (`< 30 ms` latency per frame) to trigger immediate Vietnamese voice alerts without sending raw video to the cloud, the Edge workstation (Laptop/PC) requires the following tools:
 
-To ensure lightweight deployment and efficient operation on Edge devices (Laptops), the project source code has been standardized, unnecessary virtual environment files have been removed, and the repository has been optimized to approximately 9.15 MB.
+| Component | Required Version | Role in the FCAJ System |
+|---|---|---|
+| **Operating System** | Windows 10 / 11 (64-bit), macOS, or Ubuntu 22.04+ | Host environment for the local AI server and browser |
+| **Webcam Hardware** | Integrated Laptop Camera or USB Webcam (`720p/1080p @ 30 FPS`) | Captures real-time driver facial video stream (`Step 1`) |
+| **Python Runtime** | `Python 3.10 – 3.12` + `pip` & `venv` | Runs FastAPI, Uvicorn, OpenCV, MediaPipe, and PyTorch MobileNetV3 |
+| **Node.js & npm** | `Node.js >= 18.x / 20.x LTS` | Builds and serves the `React 19 + Vite` monitoring dashboard |
+| **Git Client** | `Git >= 2.40` (Git Bash / Command Prompt) | Clones the source code repository and AI model files |
+| **Web Browser** | Google Chrome or Microsoft Edge | Supports WebRTC (`getUserMedia`), Web Audio API, and MediaPipe WASM |
 
-The official source code is available at:
+### Verifying Installed Runtime Versions
 
-[GitHub Repository – miphphuong-eng/fcaj-driver-monitoring](https://github.com/miphphuong-eng/fcaj-driver-monitoring)
+Open **Command Prompt (CMD)** and verify that Python, Node.js, npm, and Git are properly installed on the workstation:
 
-The repository is organized into six core directories and supporting startup scripts:
-
-- **backend/:** Contains the FastAPI Server, Temporal Driver State Engine, Gmail SMTP OTP authentication service, and AWS DynamoDB synchronization bridge.
-- **models/:** Stores two local AI model weights: MediaPipe Face Landmarker (`face_landmarker.task`) for extracting 478 three-dimensional facial landmarks and MobileNetV3-Small (`mobilenet_webcam.pth`) for classifying 64x64 cropped eye images.
-- **src/:** Contains computer vision algorithms for calculating Eye Aspect Ratio (EAR), Mouth Aspect Ratio (MAR), three-dimensional Head Pose (Pitch, Yaw, Roll), and the `EyeROIPreprocessorV2` eye-region preprocessing component.
-- **data/:** Stores driver head-pose calibration settings (`calibration/head_pose.json`), account information, and the offline event buffer (`driver_events.json`).
-- **fcaj-driver-monitoring/:** Contains the React + Vite user interface source code and Vietnamese voice alert audio files.
-- **Startup scripts:** `1_INSTALL_FIRST_TIME.bat` and `2_START_ALL_LOCAL.bat` automate environment installation and launch both processing flows with a single click.
-
-<div style="text-align: center; margin: 20px 0;">
-  <img src="/NguyenMinhPhuong_Workshop/images/01-github-repository.png" alt="GitHub Repository" style="width: 90%; max-width: 850px; border-radius: 8px;">
-  <p><em>Figure 1 - Six core directories and Edge AI model weights in the miphphuong-eng/fcaj-driver-monitoring GitHub Repository.</em></p>
-</div>
-
-#### 2.2. Starting the FastAPI AI Backend
-
-The local backend is started using the `run_backend.bat` script.
-
-When executed, the script automatically releases port 8000 and starts the Uvicorn FastAPI server at:
-
-`http://127.0.0.1:8000`
-
-During the `startup_event`, the backend performs four important tasks:
-
-1. Loads the MobileNetV3-Small eye classification model into memory using CPU or CUDA.
-2. Loads the MediaPipe Face Landmarker model into RAM, preparing it for low-latency inference (less than 25 ms per frame).
-3. Starts the **Cloud OTP Relay Worker** background process. This worker continuously monitors the `__fcaj_otp_queue__` queue in AWS DynamoDB and sends six-digit OTP verification codes through Gmail SMTP to users accessing the CloudFront application.
-4. Starts the **AWS Offline Event Retry Queue Worker**. This worker automatically synchronizes pending events with AWS DynamoDB when Internet connectivity is restored.
-
-These background processes allow the backend to handle local AI inference, authentication support, and Cloud synchronization.
+```cmd
+python --version
+node --version
+npm --version
+git --version
+```
 
 <div style="text-align: center; margin: 20px 0;">
-  <img src="/NguyenMinhPhuong_Workshop/images/02-fastapi-backend.png" alt="FastAPI Backend" style="width: 90%; max-width: 850px; border-radius: 8px;">
-  <p><em>Figure 2 - Command Prompt showing the successful startup of the FastAPI AI Backend, MobileNetV3-Small, MediaPipe, and background synchronization processes on port 8000.</em></p>
-</div>
-
-#### 2.3. Local API Documentation – FastAPI Swagger UI
-
-All endpoints in Flow 1 follow the RESTful architecture and are documented through the interactive OpenAPI Swagger UI at:
-
-`http://127.0.0.1:8000/docs`
-
-The system organizes its APIs into three main groups:
-
-**AI Inference APIs (`/api/v1/...`):**
-
-- `POST /api/v1/inference/frame`: Receives individual webcam frames and returns eye/mouth coordinates, EAR, MAR, Head Pose angles (Pitch, Yaw, Roll), sunglasses detection status (`sunglasses_detected`), and behavioral states from the DriverStateEngine.
-- `POST /api/v1/head-pose/calibration/start`: Calibrates the driver's standard forward-looking position (0°) for each seating posture.
-- `GET /api/v1/models`: Checks the loading status of AI model checkpoints.
-
-**Authentication & Profile APIs (`/api/v1/auth/...`):**
-
-Handle user registration, login (with SHA-256 password hashing synchronized with AWS DynamoDB), profile updates, and password recovery through Gmail OTP verification.
-
-**Driver Events Telemetry API (`/events`):**
-
-Records violation events in the local event buffer and synchronizes them directly with AWS API Gateway.
-
-<div style="text-align: center; margin: 20px 0;">
-  <img src="/NguyenMinhPhuong_Workshop/images/03-fastapi-swagger-ui.png" alt="FastAPI Swagger UI" style="width: 90%; max-width: 850px; border-radius: 8px;">
-  <p><em>Figure 3 - FastAPI Swagger UI at http://127.0.0.1:8000/docs displaying the REST API endpoints of Flow 1.</em></p>
-</div>
-
-#### 2.4. Real-Time Edge Monitor and Vietnamese Voice Alerts
-
-The FCAJ Edge Monitor is the main control interface of Flow 1. Webcam frames are analyzed in real time at approximately five AI inference cycles per second from a 30 FPS camera stream.
-
-The interface displays four main biometric monitoring components:
-
-**1. Eye Aspect Ratio (EAR)**
-
-Displays the average eye-opening ratio and the individual status of each eye (Left / Right: Open, Half-Open, Closed).
-
-When both eyes remain closed (EAR < 0.195) for at least 1.4 seconds, the system activates a drowsiness alert. Once the driver opens their eyes again, the audio alert is stopped immediately (0 ms delay).
-
-**2. Mouth Aspect Ratio (MAR)**
-
-Measures mouth opening using facial lip landmarks.
-
-When yawning is detected (MAR >= 0.50) for at least 0.70 seconds, the system triggers a drowsiness reminder. A lower-jaw displacement compensation algorithm is also applied to prevent false yawning detection when the driver lowers their head.
-
-**3. Head Pose & Gaze (Pitch, Yaw, Roll)**
-
-Tracks the driver's three-dimensional head orientation.
-
-To avoid false alerts when the driver normally checks the rear-view mirrors:
-
-- Horizontal head rotation (|Yaw| >= 19.5°) triggers an alert only when maintained continuously for at least 3.0 seconds.
-- Downward or upward head movement (|Pitch| >= 11.5° while the mouth is closed) uses a more sensitive detection threshold of 0.55 seconds.
-
-**4. Local Alert Output & Edge Watchdog**
-
-Displays the local Vietnamese voice alert system with three alert categories:
-
-- **Drowsiness / Yawning:** "Cảnh báo! Bạn đang buồn ngủ, hãy tỉnh táo ngay!"
-- **Distraction (Left / Right / Up / Down):** "Bạn đang mất tập trung, vui lòng nhìn thẳng phía trước."
-- **Device Failure / Camera Disconnection:** "Cảnh báo sự cố kết nối thiết bị."
-
-<div style="text-align: center; margin: 20px 0;">
-  <img src="/NguyenMinhPhuong_Workshop/images/04-edge-monitor-dashboard.png" alt="Edge Monitor Dashboard" style="width: 90%; max-width: 850px; border-radius: 8px;">
-  <p><em>Figure 4 - FCAJ Edge Monitor Dashboard displaying the live webcam feed, facial monitoring metrics, driver behavior status, and local voice alerts.</em></p>
-</div>
-
-#### 2.5. Local Event Buffer and Offline Synchronization
-
-One of the important requirements of the Edge application is to maintain monitoring capabilities when the Internet connection is unstable or unavailable.
-
-To support this requirement, the system maintains a local event buffer stored at:
-
-`data/driver_events.json`
-
-When a violation is detected, the backend records the event metadata locally before attempting synchronization with AWS.
-
-The synchronization process follows these steps:
-
-1. Edge AI detects driver behavior such as drowsiness, yawning, or distraction.
-2. The backend creates an event record containing relevant metadata and a timestamp.
-3. The event is temporarily stored in the local JSON buffer.
-4. If an Internet connection is available, the event is forwarded to the AWS API Gateway endpoint.
-5. If synchronization fails, the event remains in the local buffer and is automatically retried when connectivity is restored.
-
-This mechanism helps prevent monitoring data loss caused by temporary network interruptions.
-
-<div style="text-align: center; margin: 20px 0;">
-  <img src="/NguyenMinhPhuong_Workshop/images/05-local-event-buffer.png" alt="Local Event Buffer" style="width: 90%; max-width: 850px; border-radius: 8px;">
-  <p><em>Figure 5 - Local JSON event buffer storing driver monitoring events that are waiting for automatic synchronization.</em></p>
+  <img src="/NguyenMinhPhuong_Workshop/images/prereq-1-cmd-tools.png" alt="Verifying Python, Node.js, npm, and Git versions in CMD" style="width: 88%; max-width: 950px; border-radius: 8px;">
+  <p><em>Figure 1 - Verifying installed versions of Python, Node.js, npm, and Git on the local Edge device.</em></p>
 </div>
 
 ---
 
-### 3. Flow 2 – AWS Serverless Cloud Environment
+## 2. Cloning the Project Repository & Directory Layout
 
-Flow 2 is responsible for receiving, processing, storing, and displaying monitoring event data generated by the Edge application.
+The standardized project source code (approximately **9.15 MB**) is hosted on GitHub. Open **Git Bash** or **CMD** and clone the repository to the local machine:
 
-The AWS environment uses Serverless services to reduce infrastructure management overhead and support the monitoring requirements of the system.
-
-The main components include:
-
-- **Amazon API Gateway:** Provides REST API endpoints for communication between the Edge application and AWS.
-- **AWS Lambda:** Processes incoming requests and executes backend business logic.
-- **Amazon DynamoDB:** Stores user information, authentication-related data, and driver monitoring event records.
-- **Amazon S3:** Stores static files for the Web Dashboard.
-- **Amazon CloudFront:** Distributes the Web Dashboard securely and efficiently.
-- **Amazon CloudWatch:** Collects Lambda execution logs and supports troubleshooting.
-
-#### 3.1. Amazon DynamoDB – Database Configuration
-
-Amazon DynamoDB is used as the primary NoSQL database to store application data.
-
-The database supports the following requirements:
-
-- Stores user account information and profiles.
-- Manages driver monitoring event records.
-- Supports authentication-related and OTP processing data.
-- Allows the backend to retrieve and query monitoring history.
-
-The Edge application only sends event metadata instead of original camera footage. This reduces unnecessary data transmission and supports the system's Privacy-by-Design principle.
+```bash
+git clone https://github.com/miphphuong-eng/fcaj-driver-monitoring.git
+cd fcaj-driver-monitoring
+ls -la
+```
 
 <div style="text-align: center; margin: 20px 0;">
-  <img src="/NguyenMinhPhuong_Workshop/images/06-dynamodb-table-overview.png" alt="DynamoDB Table Overview" style="width: 90%; max-width: 850px; border-radius: 8px;">
-  <p><em>Figure 6 - Overview of the Amazon DynamoDB tables used by the monitoring application.</em></p>
+  <img src="/NguyenMinhPhuong_Workshop/images/prereq-2-git-clone.png" alt="Cloning the FCAJ repository and listing core directories in Git Bash" style="width: 90%; max-width: 1000px; border-radius: 8px;">
+  <p><em>Figure 2 - Workspace directory structure after cloning the project repository in Git Bash.</em></p>
 </div>
 
-#### 3.2. Driver Monitoring Event Records
+The workspace contains six core directories and automated launcher scripts:
 
-When the Edge application detects a violation, the event metadata is transmitted to AWS through an API Gateway endpoint.
+- **`backend/`**: FastAPI server, `DriverStateEngine` temporal rule engine, Gmail SMTP OTP recovery service, and AWS DynamoDB synchronization bridge.
+- **`models/`**: Pretrained weights for **MediaPipe Face Landmarker** and **MobileNetV3-Small**.
+- **`src/`**: Spatial feature extraction modules (**EAR**, **MAR**, **3D Head Pose**, and `EyeROIPreprocessorV2`).
+- **`data/`**: Neutral head-pose calibration (`calibration/head_pose.json`), user accounts (`users.json`), CSV session logs (`features/`), and the local offline event buffer (`driver_events.json`).
+- **`fcaj-driver-monitoring/`**: `React 19 + Vite` frontend application and embedded Vietnamese voice alert `.mp3` assets.
+- **`1_INSTALL_FIRST_TIME.bat` & `2_START_ALL_LOCAL.bat`**: Automated scripts for dependency installation and one-click local startup.
 
-The backend receives and processes the request, then stores the corresponding record in DynamoDB.
+---
 
-An event record typically includes:
+## 3. Verifying Pretrained Edge AI Model Checkpoints (`models/`)
 
-- Event ID.
-- User or driver identifier.
-- Event type, such as drowsiness, yawning, or distraction.
-- Event timestamp.
-- Information related to the detection process.
-- Synchronization and processing status, if applicable.
+Before starting the inference server, verify that both pretrained deep learning model checkpoints exist under the `models/` directory:
 
-These records provide the data source for the Cloud Dashboard, allowing users to review monitoring history without accessing original camera images or video footage.
+1. **`models/mediapipe/face_landmarker.task` (~3.6 MB):** Google MediaPipe Face Landmarker task bundle used to detect the face and extract **478 3D facial landmarks** plus the `4x4 Facial Transformation Matrix`.
+2. **`models/pretrained/safedrive/mobilenet_webcam.pth` (~6.0 MB):** PyTorch **MobileNetV3-Small** checkpoint trained to classify `64x64` cropped left/right eye regions into `Open`, `Half-Open`, and `Closed` states.
 
-<div style="text-align: center; margin: 20px 0;">
-  <img src="/NguyenMinhPhuong_Workshop/images/07-dynamodb-event-records.png" alt="DynamoDB Event Records" style="width: 90%; max-width: 850px; border-radius: 8px;">
-  <p><em>Figure 7 - Driver monitoring event records stored in Amazon DynamoDB.</em></p>
-</div>
+Use the following command to inspect the model files on Windows:
 
-#### 3.3. AWS Lambda – Serverless Backend Functions
-
-AWS Lambda provides a Serverless execution environment for processing incoming API requests.
-
-Instead of maintaining a continuously running backend server in the Cloud, Lambda functions are triggered when requests arrive through API Gateway.
-
-These functions handle application operations such as:
-
-- Receiving and processing driver monitoring events.
-- Reading and writing application data to DynamoDB.
-- Handling user authentication and related requests.
-- Supporting OTP processing and data synchronization.
-
-This architecture allows the Cloud backend to execute on demand without requiring users to manage server infrastructure.
+```cmd
+dir /s "C:\Users\MINH PHUONG\FCAJ_HANDOVER_final\models"
+```
 
 <div style="text-align: center; margin: 20px 0;">
-  <img src="/NguyenMinhPhuong_Workshop/images/08-aws-lambda-functions.png" alt="AWS Lambda Functions" style="width: 90%; max-width: 850px; border-radius: 8px;">
-  <p><em>Figure 8 - AWS Lambda console displaying the Serverless functions configured for the application.</em></p>
-</div>
-
-#### 3.4. Lambda Execution Role and IAM Permissions
-
-Each Lambda function requires an appropriate IAM Execution Role to access other AWS services.
-
-The Execution Role follows the Least Privilege principle, granting only the permissions required for the corresponding function.
-
-Depending on the responsibilities of each function, permissions may include:
-
-- Accessing specific DynamoDB tables.
-- Reading or writing required data records.
-- Writing execution logs to Amazon CloudWatch.
-- Accessing other AWS resources when required.
-
-Separating execution permissions improves the security and manageability of the Serverless architecture.
-
-<div style="text-align: center; margin: 20px 0;">
-  <img src="/NguyenMinhPhuong_Workshop/images/09-lambda-code-iam-role.png" alt="Lambda IAM Role" style="width: 90%; max-width: 850px; border-radius: 8px;">
-  <p><em>Figure 9 - IAM Execution Role configuration associated with AWS Lambda functions.</em></p>
-</div>
-
-#### 3.5. Amazon API Gateway – REST API Routes
-
-Amazon API Gateway acts as the main entry point for communication between the Edge application and the AWS Cloud backend.
-
-The service provides HTTP endpoints that allow the local FastAPI backend to transmit monitoring events and perform supported application operations.
-
-API routes connect incoming requests to their corresponding Lambda integrations.
-
-The main functions include:
-
-- Receiving HTTP requests from the Edge application.
-- Routing requests to appropriate Lambda functions.
-- Returning processing results to API callers.
-- Providing a centralized API access point for the application.
-
-<div style="text-align: center; margin: 20px 0;">
-  <img src="/NguyenMinhPhuong_Workshop/images/10-api-gateway-routes.png" alt="API Gateway Routes" style="width: 90%; max-width: 850px; border-radius: 8px;">
-  <p><em>Figure 10 - Amazon API Gateway displaying configured REST API routes and their corresponding Lambda integrations.</em></p>
-</div>
-
-#### 3.6. Configuring CORS for API Gateway
-
-Cross-Origin Resource Sharing (CORS) is configured to allow the Web Dashboard hosted at a different origin to communicate with API Gateway endpoints.
-
-The configuration specifies the permitted origins, HTTP methods, and request headers required by the frontend application.
-
-Proper CORS configuration allows browsers to make valid cross-origin requests while restricting unnecessary access from unapproved origins.
-
-<div style="text-align: center; margin: 20px 0;">
-  <img src="/NguyenMinhPhuong_Workshop/images/11-api-gateway-cors.png" alt="API Gateway CORS" style="width: 90%; max-width: 850px; border-radius: 8px;">
-  <p><em>Figure 11 - API Gateway CORS configuration supporting communication between the Web Dashboard and backend APIs.</em></p>
-</div>
-
-#### 3.7. Amazon S3 – Static Website Hosting
-
-Amazon S3 is used to store the static frontend build of the Cloud Web Dashboard.
-
-After the React + Vite application is built, the generated HTML, CSS, JavaScript, and supporting assets are uploaded to an S3 bucket.
-
-The bucket acts as the storage origin for static website content, which is then distributed to users through the Cloud distribution layer.
-
-This approach separates frontend hosting from the API backend infrastructure.
-
-<div style="text-align: center; margin: 20px 0;">
-  <img src="/NguyenMinhPhuong_Workshop/images/12-s3-static-hosting.png" alt="S3 Static Hosting" style="width: 90%; max-width: 850px; border-radius: 8px;">
-  <p><em>Figure 12 - Amazon S3 bucket configured to store static frontend files for the monitoring Web Dashboard.</em></p>
-</div>
-
-#### 3.8. Amazon CloudFront – Web Dashboard Distribution
-
-Amazon CloudFront is configured to distribute the static Web Dashboard content stored in Amazon S3.
-
-CloudFront provides a distribution endpoint that users can access through a web browser.
-
-The main benefits include:
-
-- Distributing static frontend resources through CloudFront Edge Locations.
-- Reducing direct exposure of the S3 website origin.
-- Improving content delivery performance.
-- Providing HTTPS access to the Web Dashboard.
-
-The Cloud Dashboard allows users to access monitoring information and review driver event history through a centralized interface.
-
-<div style="text-align: center; margin: 20px 0;">
-  <img src="/NguyenMinhPhuong_Workshop/images/13-cloudfront-distribution.png" alt="CloudFront Distribution" style="width: 90%; max-width: 850px; border-radius: 8px;">
-  <p><em>Figure 13 - Amazon CloudFront Distribution configured to deliver the Cloud Web Dashboard.</em></p>
-</div>
-
-#### 3.9. Amazon CloudWatch – Monitoring and Troubleshooting
-
-Amazon CloudWatch is used to monitor AWS Lambda execution and collect application logs.
-
-These logs help developers investigate backend processing issues and verify whether incoming API requests have been processed successfully.
-
-Monitoring supports the following activities:
-
-- Checking Lambda execution logs.
-- Identifying runtime exceptions and processing errors.
-- Inspecting request handling and data synchronization behavior.
-- Troubleshooting issues between API Gateway, Lambda, and DynamoDB.
-
-CloudWatch provides visibility into AWS environment activities and helps maintain the reliability of the Serverless backend.
-
-<div style="text-align: center; margin: 20px 0;">
-  <img src="/NguyenMinhPhuong_Workshop/images/14-cloudwatch-logs.png" alt="CloudWatch Logs" style="width: 90%; max-width: 850px; border-radius: 8px;">
-  <p><em>Figure 14 - Amazon CloudWatch Logs showing execution records from DriverEventWriter and DriverEventReader Lambda functions.</em></p>
+  <img src="/NguyenMinhPhuong_Workshop/images/prereq-3-ai-models.png" alt="Verifying MediaPipe and MobileNetV3 model weight files in the models directory" style="width: 90%; max-width: 1000px; border-radius: 8px;">
+  <p><em>Figure 3 - Inspecting the pretrained MediaPipe Face Landmarker (.task) and MobileNetV3-Small (.pth) checkpoints in the models/ directory.</em></p>
 </div>
 
 ---
 
-### 4. Conclusion
+## 4. Installing Python & Node.js Dependencies and Configuring `.env`
 
-The project combines local AI processing with AWS Serverless services to build a driver monitoring system that can operate reliably even when an Internet connection is unavailable.
+### 4.1. Installing Backend and Frontend Packages
 
-The Local Edge AI flow handles webcam processing, driver behavior detection, and immediate audio alerts. Meanwhile, the AWS Cloud flow manages event synchronization, data storage, centralized monitoring, and statistics.
+Run **`1_INSTALL_FIRST_TIME.bat`** (or execute the commands below) to create the Python virtual environment (`.venv`), install all AI backend dependencies from `requirements.txt` (`fastapi`, `uvicorn`, `torch`, `torchvision`, `mediapipe`, `opencv-python`, `numpy`, `pydantic`), and install the React frontend packages:
 
-Separating these two processing flows reduces the system's dependency on Cloud connectivity while maintaining centralized event management and analysis.
+```bash
+python -m venv .venv
+.venv\Scripts\activate
+pip install --upgrade pip
+pip install -r requirements.txt
+
+cd fcaj-driver-monitoring
+npm install
+```
+
+<div style="text-align: center; margin: 20px 0;">
+  <img src="/NguyenMinhPhuong_Workshop/images/prereq-4-pip-npm-install.png" alt="Python requirements and installed dependencies for the FCAJ AI Backend" style="width: 90%; max-width: 1000px; border-radius: 8px;">
+  <p><em>Figure 4 - Required Python AI libraries (FastAPI, PyTorch, MediaPipe, OpenCV, Uvicorn) configured for the local Edge environment.</em></p>
+</div>
+
+### 4.2. Environment Variables (`.env`)
+
+**1. Backend `.env` (Root Folder)**
+
+Configure Gmail SMTP credentials for 6-digit OTP password recovery:
+
+```env
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_USER=your_email@gmail.com
+SMTP_PASSWORD=your_16_digit_app_password
+```
+
+**2. Frontend `fcaj-driver-monitoring/.env`**
+
+Connects the web client to the AWS API Gateway endpoint in Singapore (`ap-southeast-1`):
+
+```env
+VITE_API_BASE_URL=https://o0ffwvi2v5.execute-api.ap-southeast-1.amazonaws.com
+VITE_DEFAULT_DRIVER_ID=driver-01
+VITE_AWS_REGION=ap-southeast-1
+```
+
+**Important:** Replace the example Gmail credentials with your own App Password. Keep real credentials in local `.env` files and never upload them to a public GitHub repository.
 
 ---
 
-### 5. Prerequisites and Requirements
+## 5. Preparing the AWS Cloud Account & Target Region (`ap-southeast-1`)
 
-Before running the project, the following resources and configurations should be prepared:
+For **Flow 2 – AWS Serverless Cloud**, sign in to the **[AWS Management Console](https://console.aws.amazon.com/)** and switch the active region in the top-right navigation bar to **Asia Pacific (Singapore) – `ap-southeast-1`**.
 
-**Local Edge Environment:**
+<div style="text-align: center; margin: 20px 0;">
+  <img src="/NguyenMinhPhuong_Workshop/images/prereq-5-aws-region.png" alt="AWS Management Console configured to Asia Pacific Singapore ap-southeast-1" style="width: 92%; max-width: 1100px; border-radius: 8px;">
+  <p><em>Figure 5 - Selecting the Asia Pacific (Singapore) ap-southeast-1 region in AWS Management Console for the six serverless services.</em></p>
+</div>
 
-- A Windows laptop or compatible computer.
-- A webcam or built-in laptop camera.
-- A Python environment compatible with the project's dependencies.
-- Node.js and npm for running the React + Vite frontend.
-- Required AI model files, including MediaPipe Face Landmarker and MobileNetV3-Small.
-- Internet connectivity for initial installation and AWS synchronization.
-- Gmail SMTP configuration for sending OTP verification codes.
+### Summary of AWS Services & Security Readiness
 
-**AWS Cloud Environment:**
+- **Six AWS Services to Provision in Flow 2:** **Amazon DynamoDB**, **AWS Lambda** (with **AWS IAM** Execution Roles), **Amazon API Gateway**, **Amazon S3**, **Amazon CloudFront**, and **Amazon CloudWatch**.
+- **Security Best Practices:** Apply **Least Privilege** IAM roles, enforce **HTTPS** via CloudFront for browser camera/audio permissions, protect `.env` secrets from public commits, and transmit **JSON metadata only** (approximately 220 bytes/event) to preserve driver privacy.
 
-- An active AWS account.
-- Amazon DynamoDB tables configured to store application data.
-- AWS Lambda functions and corresponding IAM Execution Roles.
-- Amazon API Gateway REST API with the required routes.
-- Appropriate CORS configuration for API Gateway.
-- An Amazon S3 bucket for static frontend hosting.
-- An Amazon CloudFront Distribution.
-- Amazon CloudWatch log groups for Lambda monitoring.
-
-**Security Requirements:**
-
-- Configure IAM permissions following the Least Privilege principle.
-- Protect AWS credentials and SMTP configuration.
-- Do not commit sensitive credentials or environment files to GitHub.
-- Use HTTPS for publicly accessible Cloud services.
-- Transmit event metadata instead of continuously uploading camera footage to the Cloud.
-
-After completing these prerequisites and configurations, the Edge application and AWS Cloud environment are ready for the subsequent system deployment and testing stages.
+With all local and cloud prerequisites verified, we are ready to proceed to **Section 5.3** to launch and test **Flow 1 – Local Edge AI**.
