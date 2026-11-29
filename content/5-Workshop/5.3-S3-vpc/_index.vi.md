@@ -1,117 +1,102 @@
 ---
-title: "Triển khai Local Edge AI"
+title: "Real-Time Webcam Inference, Voice Alerting & Offline Event Buffer"
 date: 2026-11-29
-weight: 3
+weight: 2
 chapter: false
-pre: "<b> 5.3. </b>"
+pre: "<b> 5.3.2. </b>"
 ---
-Trong sơ đồ kiến trúc **Hybrid Edge-Cloud** đã phân tích tại Mục 5.1, **Flow 1 – Edge Device / Local (tương ứng từ Bước 1 đến Bước 7)** là thành phần xử lý trí tuệ nhân tạo cốt lõi của toàn bộ hệ thống **FCAJ – Driver Drowsiness & Distraction Detection System**.
-
-Thay vì truyền liên tục luồng video lên Cloud gây độ trễ mạng, tiêu tốn băng thông 4G/5G và tiềm ẩn nguy cơ lộ hình ảnh cá nhân, toàn bộ quá trình được thực thi **100% cục bộ trên thiết bị biên (Edge Device)**.
-
-Quy trình này bao gồm thu nhận khung hình Webcam, nhận diện khuôn mặt, phân loại trạng thái mắt, ước lượng góc đầu 3D và phát âm thanh cảnh báo bằng giọng nói tiếng Việt.
+Sau khi FastAPI AI Backend đã chạy trên cổng `8000`, chúng ta sẽ khởi chạy **React Web Frontend** để kiểm tra **Bước 5 và Bước 6 (Branch A – Local Alert Output)**, đồng thời kiểm tra **Bước 7 (Branch B – Local Event Buffer & Retry)** trong kiến trúc hệ thống.
 
 ---
 
-## 1. Kiến trúc Phần mềm & Cấu trúc Kho Mã nguồn tại Thiết bị Biên
+## 1. Vận hành giao diện `FCAJ Edge Monitor`
 
-Toàn bộ mã nguồn của Luồng 1 cùng trọng số mô hình AI đã huấn luyện sẵn (Pretrained Weights) được tối ưu hóa với dung lượng khoảng **9.15 MB** và quản lý tập trung trên GitHub Repository:
+1. Mở cửa sổ **CMD** thứ hai, di chuyển đến thư mục Frontend `fcaj-driver-monitoring` và khởi chạy Vite Development Server:
 
-**GitHub Repository:** [https://github.com/miphphuong-eng/fcaj-driver-monitoring](https://github.com/miphphuong-eng/fcaj-driver-monitoring)
+```cmd
+cd /d "C:\Users\MINH PHUONG\fcaj-driver-monitoring"
+npm run dev
+```
+
+2. Mở trình duyệt và truy cập `http://localhost:5173` (hoặc sử dụng CloudFront HTTPS endpoint toàn cục `https://di8pw2yp8likv.cloudfront.net`). Đăng nhập bằng tài khoản người lái, chọn **Edge Monitor** ở thanh điều hướng bên trái và nhấn **Start Camera**.
 
 <div style="text-align: center; margin: 20px 0;">
-  <img src="/NguyenMinhPhuong_Workshop/images/01-github-repository.png" alt="Cấu trúc GitHub Repository dự án FCAJ" style="width: 92%; max-width: 1100px; border-radius: 8px;">
-  <p><em>Hình 1 - Cấu trúc 6 thư mục cốt lõi và các kịch bản tự động hóa trong GitHub Repository của dự án FCAJ.</em></p>
+  <img src="/NguyenMinhPhuong_Workshop/images/04-edge-monitor-dashboard.png" alt="Giao diện FCAJ Edge Monitor nhận diện webcam thời gian thực" style="width: 90%; max-width: 1200px; border-radius: 8px;">
+  <p><em>Hình 4 - FCAJ Edge Monitor phân tích luồng webcam trực tiếp theo thời gian thực, hiển thị EAR, MAR, tư thế đầu 3D (Pitch/Yaw), trạng thái Local Alert Output và thông tin giám sát Edge Watchdog.</em></p>
 </div>
 
-### Giải thích chi tiết 6 thư mục cốt lõi và các thành phần
+### Các thẻ thông tin sinh trắc học và Edge Watchdog theo thời gian thực (Hình 4)
 
-| Thư mục / Tệp tin | Thành phần chính bên trong | Vai trò trong Luồng 1 (Flow A & Cầu nối Flow B) |
-|---|---|---|
-| **`backend/`** | `app/main.py`, `app/api/inference.py`, `app/api/auth.py`, `app/api/events.py`, `app/services/driver_state_engine.py` | Máy chủ suy luận cục bộ sử dụng **FastAPI + Uvicorn** (`http://127.0.0.1:8000`), quản lý pipeline AI, bộ máy phân tích hành vi theo thời gian `DriverStateEngine` và cầu nối đồng bộ sự kiện lên AWS Cloud. |
-| **`models/`** | `mediapipe/face_landmarker.task`, `pretrained/safedrive/mobilenet_webcam.pth` | Lưu trữ hai mô hình AI chạy Offline tại thiết bị biên: **MediaPipe Face Landmarker** (478 điểm mốc 3D) và **MobileNetV3-Small** (mạng CNN phân loại trạng thái mắt với ảnh `64x64`). |
-| **`src/`** | `features/eye_aspect_ratio.py`, `features/head_pose.py`, `pipeline/eye_roi_preprocessor_v2.py` | Các mô-đun trích xuất đặc trưng không gian, bao gồm cắt vùng mắt (Eye ROI), tính EAR, MAR và ước lượng góc Euler 3 chiều (`Pitch`, `Yaw`, `Roll`). |
-| **`data/`** | `calibration/head_pose.json`, `driver_events.json`, `users.json`, `features/*.csv` | Lưu dữ liệu hiệu chỉnh góc đầu chuẩn (`0°`), tệp CSV ghi nhận đặc trưng phục vụ nghiên cứu (**Branch C**) và bộ đệm sự kiện ngoại tuyến (**Branch B – Local Event Buffer & Retry**). |
-| **`fcaj-driver-monitoring/`** | `src/features/pages/edgeMonitor/`, `src/services/edgeInferenceApi.js`, `src/services/vietnameseVoiceData.js` | Ứng dụng giao diện **React + Vite**, điều khiển Webcam, hiển thị thông tin giám sát thời gian thực và kích hoạt cảnh báo giọng nói tiếng Việt (**Branch A – Local Alert Output**). |
-| **`1_INSTALL_FIRST_TIME.bat` & `2_START_ALL_LOCAL.bat`** | Các kịch bản tự động hóa Batch | Tự động khởi tạo môi trường ảo Python (`.venv`), cài đặt thư viện và khởi chạy đồng thời Backend (Port 8000) cùng Frontend (Port 5173) chỉ với một cú nhấp đúp chuột. |
+- **Thẻ `Eye Aspect Ratio (EAR)`:** Hiển thị giá trị EAR trung bình của hai mắt (ví dụ: `0.342` khi mắt mở), đồng thời hiển thị kết quả phân loại riêng cho mắt trái và mắt phải từ MobileNetV3-Small (`Left: 0.284 (Half-Open) | Right: 0.399 (Open)`).
 
----
+- **Thẻ `Mouth Aspect Ratio (MAR)`:** Hiển thị tỷ lệ mở miệng được tính toán từ các điểm mốc môi bên trong của MediaPipe (ví dụ: `0.158` khi miệng đóng và tăng lên `>= 0.50` khi ngáp).
 
-## 2. Cơ chế Phối hợp Kép giữa MediaPipe Face Landmarker & MobileNetV3-Small
+- **Thẻ `Head Pose & Gaze`:** Hiển thị các góc Euler 3D theo thời gian thực. Trong đó, `Pitch` thể hiện độ nghiêng đầu theo chiều dọc và `Yaw` thể hiện góc quay đầu theo chiều ngang (ví dụ: `Pitch: -1.9° | Yaw: -21.9°`, `Pose Valid`). Người lái có thể nhấn **Recalibrate Head Pose** bất cứ lúc nào để hiệu chuẩn lại tư thế đầu trung tính với các góc tham chiếu `0°`.
 
-Điểm khác biệt kỹ thuật quan trọng của hệ thống FCAJ tại **Bước 3 (`AI Core` → `Spatial Feature Extraction`)** là sự kết hợp bổ trợ giữa **Hình học không gian 3D (Geometric Landmarks)** và **Mạng học sâu phân loại ảnh (Deep CNN Classification)**.
+- **Thẻ `Local Alert Output`:** Hiển thị trạng thái hiện tại của hệ thống âm thanh nội bộ, bao gồm `Audio Active`, `Testing Beep`, `Muted (1m)`, `Audio Blocked` hoặc nội dung cảnh báo tiếng Việt đang được phát.
 
-### 2.1. MediaPipe Face Landmarker (478 điểm mốc 3D)
-
-MediaPipe chịu trách nhiệm phát hiện các điểm mốc khuôn mặt và trích xuất đặc trưng hình học.
-
-- Trích xuất 478 tọa độ 3 chiều `(x, y, z)` trên khuôn mặt cùng ma trận biến đổi `4x4 Facial Transformation Matrix`.
-- Tính toán **EAR (Eye Aspect Ratio)** dựa trên 6 điểm mốc quanh mỗi mắt:
-  - Mắt trái: `[362, 385, 387, 263, 373, 380]`
-  - Mắt phải: `[33, 160, 158, 133, 153, 144]`
-- Tính toán **MAR (Mouth Aspect Ratio)** từ các điểm viền môi `[78, 13, 14, 308]` để đo độ mở miệng và nhận diện hành vi ngáp.
-- Giải hệ phương trình ma trận xoay 3D để ước lượng ba góc Euler:
-  - **Pitch:** Góc cúi hoặc ngửa đầu.
-  - **Yaw:** Góc quay đầu sang trái hoặc phải.
-  - **Roll:** Góc nghiêng đầu sang hai bên.
-
-### 2.2. MobileNetV3-Small (`EyeROIPreprocessorV2`)
-
-MobileNetV3-Small bổ trợ cho MediaPipe bằng cách phân loại trạng thái mắt sử dụng Deep Learning.
-
-- Dựa vào tọa độ mắt do MediaPipe phát hiện để cắt riêng hai vùng mắt trái và mắt phải (`crop_scale = 2.5`).
-- Chuyển từng ảnh vùng mắt sang ảnh xám `64x64 Grayscale` và chuẩn hóa giá trị pixel về khoảng `[0, 1]`.
-- Đưa từng ảnh vùng mắt qua mạng **MobileNetV3-Small** để phân loại thành ba trạng thái:
-  - `Open`: Mắt mở.
-  - `Half-Open`: Mắt mở hé.
-  - `Closed`: Mắt nhắm.
-- Trả về xác suất phân loại, bao gồm `closed_prob`, để phục vụ quá trình phân tích hành vi theo thời gian.
-
-### 2.3. Kiểm tra chéo & Phát hiện kính râm (Sunglasses Detection)
-
-Để tăng độ tin cậy trong quá trình nhận diện, hệ thống kết hợp kết quả dự đoán của Deep Learning với các đặc trưng hình học.
-
-- Đo cường độ sáng trung bình của vùng mắt (`eye_luma`) so với khuôn mặt để phát hiện khả năng tài xế đang đeo kính râm tối màu.
-- Đối chiếu xác suất trạng thái `Closed` từ MobileNetV3-Small với điều kiện hình học `EAR < 0.195`.
-- Kết hợp các tín hiệu này nhằm giảm cảnh báo nhầm về trạng thái nhắm mắt, đặc biệt trong điều kiện ánh sáng khó khăn hoặc khi tài xế đeo kính râm tối màu.
+- **Các bảng `Edge Watchdog` và `Local Events`:** Theo dõi trạng thái kết nối Backend (`API ONLINE`), độ rõ của hình ảnh (`Lens Clarity: Clear 98%`), tình trạng camera bị che khuất, phát hiện kính râm (`FA-08`) và ghi nhận các lần chuyển đổi trạng thái hành vi theo thời gian thực.
 
 ---
 
-## 3. Các Bước Triển khai Thực hành trong Mục 5.3
+## 2. Quy tắc nhận diện hành vi theo không gian và thời gian (`DriverStateEngine`) & Cảnh báo giọng nói tiếng Việt
 
-Quy trình triển khai và kiểm thử Luồng 1 được chia thành hai bước thực hành chi tiết:
+Tại **Bước 4, 5 và 6**, thay vì phát cảnh báo dựa trên nhiễu của một khung hình đơn lẻ, `DriverStateEngine` đánh giá thời gian duy trì của hành vi trong một cửa sổ thời gian trượt (sliding temporal window). Sau khi xác định hành vi đạt ngưỡng, hệ thống phát **các câu cảnh báo tiếng Việt được tích hợp sẵn dưới dạng file `.mp3` trực tiếp trong ứng dụng Client** thông qua loa máy tính.
 
-### 3.1. Khởi chạy FastAPI Backend & Models AI (MediaPipe + MobileNetV3)
-
-**[5.3.1. Khởi chạy FastAPI Backend & Models AI](5.3.1-create-gwe/)**
-
-Nội dung thực hiện:
-
-- Khởi động máy chủ suy luận AI cục bộ tại cổng `8000`.
-- Nạp trọng số các mô hình AI đã huấn luyện vào RAM/GPU.
-- Khởi tạo các Worker đồng bộ nền.
-- Kiểm tra các API Endpoint thông qua Swagger UI.
-- Xác minh dịch vụ suy luận cục bộ hoạt động chính xác.
-
-### 3.2. Nhận diện Webcam, Cảnh báo Giọng nói & Bộ đệm Offline
-
-**[5.3.2. Kiểm thử Webcam, Cảnh báo Giọng nói & Bộ đệm Offline](5.3.2-test-gwe/)**
-
-Nội dung thực hiện:
-
-- Kết nối Webcam với giao diện `Edge Monitor`.
-- Kiểm thử quá trình phân tích khuôn mặt và nhận diện hành vi tài xế theo thời gian thực.
-- Kiểm tra hoạt động của `DriverStateEngine` và các ngưỡng cảnh báo đã cấu hình.
-- Kiểm thử âm thanh cảnh báo giọng nói tiếng Việt thông qua loa máy tính.
-- Kiểm tra khả năng lưu trữ sự kiện ngoại tuyến trong `data/driver_events.json`.
-- Xác minh cơ chế tự động đồng bộ và gửi lại sự kiện khi kết nối Internet được khôi phục.
+| Hành vi người lái & Trạng thái | Ngưỡng kích hoạt trong `DriverStateEngine` | Cơ chế hạn chế cảnh báo sai | Nội dung cảnh báo giọng nói tiếng Việt |
+|---|---|---|---|
+| **1. Buồn ngủ – Nhắm mắt (`DROWSY_CANDIDATE`)** | Cả hai mắt đóng (`EAR < 0.195`, được xác nhận bởi MobileNetV3) liên tục trong **≥ 1.4 giây**. | **Dừng cảnh báo ngay khi mở mắt:** Engine kiểm tra `EAR` trên từng frame. Ngay khi người lái mở mắt (`EAR >= 0.195`), cảnh báo giọng nói sẽ dừng ngay lập tức. | 🔊 *"Cảnh báo! Bạn đang buồn ngủ, hãy tỉnh táo ngay!"* |
+| **2. Buồn ngủ – Ngáp (`YAWNING_CANDIDATE`)** | Miệng mở với **`MAR >= 0.50`** liên tục trong **≥ 0.70 giây**. | **Bù trừ Pitch khi hạ hàm và xử lý trường hợp che miệng (`FA-09`):** Khi miệng mở (`MAR >= 0.42`), chuyển động hàm dưới được loại khỏi phép tính độ lệch `Pitch` để tránh nhầm hành vi ngáp với nhìn xuống. Hệ thống cũng duy trì trạng thái ngáp trong `1.2s` nếu người lái dùng tay che miệng. | 🔊 *"Cảnh báo! Bạn đang buồn ngủ, hãy tỉnh táo ngay!"* |
+| **3. Mất tập trung – Quay đầu trái/phải (`DISTRACTION_CANDIDATE`)** | Góc quay đầu theo phương ngang **`|Yaw| >= 19.5°`** liên tục trong **≥ 3.0 giây**. | **Lọc hành vi nhìn gương chiếu hậu (`FA-06`):** Khoảng chờ 3 giây cho phép người lái quan sát gương chiếu hậu hoặc gương bên trong thời gian ngắn mà không kích hoạt cảnh báo mất tập trung sai. | 🔊 *"Bạn đang mất tập trung, vui lòng nhìn thẳng phía trước."* |
+| **4. Mất tập trung – Nhìn lên/xuống (`DISTRACTION_CANDIDATE`)** | Góc nghiêng đầu theo phương dọc **`|Pitch| >= 11.5°`**, khi miệng đóng (`MAR < 0.42`), duy trì trong **≥ 3.0 giây**. | Phân biệt hành vi nhìn điện thoại hoặc gật đầu kéo dài với những lần liếc nhìn lên/xuống trong thời gian ngắn. | 🔊 *"Bạn đang mất tập trung, vui lòng nhìn thẳng phía trước."* |
+| **5. Camera bị che khuất / Lỗi phần cứng (`OCCLUDED / FAULT`)** | Không phát hiện khuôn mặt trong **≥ 2.5 giây**, webcam bị ngắt kết nối bất ngờ (`ERR-01`) hoặc Backend mất kết nối (`ERR-04`). | Tự động chuyển sang **In-Browser MediaPipe WASM Fail-safe Engine** và hiển thị banner chẩn đoán màu đỏ để thông báo lỗi nghiêm trọng trên giao diện. | 🔊 *"Cảnh báo sự cố kết nối thiết bị."* |
 
 ---
 
-## 4. Kết luận
+## 3. Kiểm tra Local Event Buffer và Offline Retry Queue (`data/driver_events.json`)
 
-Luồng 1 là thành phần xử lý cốt lõi của hệ thống FCAJ – Driver Drowsiness & Distraction Detection System. Thông qua việc kết hợp MediaPipe Face Landmarker và MobileNetV3-Small, hệ thống có thể phân tích các điểm mốc khuôn mặt, phân loại trạng thái mắt, trích xuất đặc trưng không gian và đánh giá hành vi tài xế theo thời gian.
+Như thể hiện trong **Bước 7 (Branch B – Local Event Buffer & Retry)** và **Bước 8 (HTTPS POST /events)**, mỗi khi hệ thống xác nhận một hành vi vi phạm:
 
-Toàn bộ quá trình suy luận AI và phát cảnh báo quan trọng được thực hiện trực tiếp trên thiết bị biên. Cách tiếp cận này giúp giảm sự phụ thuộc vào kết nối mạng, hạn chế truyền tải dữ liệu và duy trì hoạt động giám sát tài xế ngay cả khi không có kết nối Internet.
+1. Cảnh báo giọng nói nội bộ được phát ngay lập tức qua loa máy tính mà không cần chờ phản hồi từ Cloud (**Branch A**).
+2. `Event Metadata Generator` tạo một bản ghi JSON gọn nhẹ và lưu vào `data/driver_events.json` (**Branch B**), sau đó gửi dữ liệu bất đồng bộ đến **Amazon API Gateway (`POST /events`)**.
 
-Hai bước triển khai thực hành trong mục này sẽ thiết lập Backend cục bộ, khởi tạo các mô hình AI, kết nối Webcam và kiểm chứng chức năng cảnh báo tức thời cũng như bộ đệm sự kiện ngoại tuyến trước khi tích hợp với AWS Cloud.
+Mở file `C:\Users\MINH PHUONG\FCAJ_HANDOVER\data\driver_events.json` để kiểm tra các sự kiện đã được ghi nhận:
+
+<div style="text-align: center; margin: 20px 0;">
+  <img src="/NguyenMinhPhuong_Workshop/images/05-local-event-buffer.png" alt="Local Event Buffer driver_events.json" style="width: 90%; max-width: 1200px; border-radius: 8px;">
+  <p><em>Hình 5 - Local Event Buffer `data/driver_events.json` lưu metadata JSON gọn nhẹ (khoảng 220 bytes mỗi sự kiện) cùng trạng thái đồng bộ `"synced_to_aws": true`.</em></p>
+</div>
+
+### Các đảm bảo kiến trúc được kiểm tra trong Hình 5
+
+- **Privacy-by-Design (`AWS-18` – Không tải ảnh/video gốc lên Cloud):** Mỗi bản ghi trong `driver_events.json` chỉ chứa các trường dữ liệu dạng văn bản và số liệu telemetry như `id`, `time`, `timestamp`, `driverId`, `category`, `violationType`, `severity`, `edgeIntervention`, `ear`, `mar`, `pitch` và `yaw`. Hình ảnh webcam gốc và luồng video không rời khỏi Edge Device.
+
+- **Khả năng hoạt động ngoại tuyến và đồng bộ lại an toàn (`ERR-08`):**
+  - Khi có Internet, sự kiện được gửi đến AWS API Gateway (`POST /events`) và đánh dấu **`"synced_to_aws": true`** sau khi đồng bộ thành công.
+  - Khi mất kết nối Internet, các sự kiện mới được lưu tạm trong bộ đệm nội bộ với trạng thái **`"synced_to_aws": false`**.
+  - Khi kết nối được khôi phục, `AWS Offline Event Retry Queue Worker` ở Backend và `online` event listener ở Frontend sẽ thử gửi lại các bản ghi đang chờ đến **Amazon DynamoDB**, sử dụng ID sự kiện ban đầu (`id`) để hỗ trợ cơ chế retry và hạn chế tạo bản ghi trùng lặp.
+
+---
+
+## 4. Kiểm tra kết quả sau khi khởi chạy
+
+Sau khi khởi chạy Frontend và bật webcam, cần kiểm tra các nội dung sau:
+
+1. Trang **Edge Monitor** có thể truy cập webcam và hiển thị luồng video trực tiếp.
+2. Các thẻ thông tin sinh trắc học hiển thị EAR, MAR và tư thế đầu theo thời gian thực.
+3. Hệ thống âm thanh nội bộ hiển thị trạng thái hiện tại và phát cảnh báo giọng nói tiếng Việt phù hợp khi hành vi đạt ngưỡng.
+4. Bảng `Local Events` ghi nhận các lần chuyển đổi trạng thái hành vi.
+5. Các sự kiện đã xác nhận được ghi vào file `data/driver_events.json`.
+6. Khi mất kết nối mạng, sự kiện mới vẫn được lưu trong bộ đệm nội bộ và có thể được gửi lại sau khi kết nối được khôi phục.
+
+Các bước kiểm tra này xác nhận Edge Device có thể thực hiện suy luận AI tại máy, phát cảnh báo âm thanh tức thời và lưu giữ metadata sự kiện mà không phụ thuộc hoàn toàn vào kết nối Cloud.
+
+---
+
+## 5. Kết luận
+
+React Frontend kết nối giao diện webcam với FastAPI AI Backend, cung cấp khả năng theo dõi trạng thái người lái theo thời gian thực. `DriverStateEngine` đánh giá hành vi trong một khoảng thời gian để giảm cảnh báo sai, trong khi hệ thống âm thanh nội bộ phát cảnh báo tiếng Việt trực tiếp thông qua loa máy tính.
+
+Local Event Buffer bổ sung một lớp đảm bảo độ tin cậy bằng cách lưu metadata sự kiện trước khi đồng bộ lên AWS. Nhờ đó, hệ thống Edge vẫn có thể tiếp tục phát hiện và ghi nhận sự kiện ngay cả khi kết nối Internet tạm thời bị gián đoạn.
+
+Sự kết hợp của các thành phần này hoàn thiện luồng giám sát và cảnh báo tại Edge trước khi hệ thống chuyển sang giai đoạn xử lý và đồng bộ sự kiện trên Cloud.
