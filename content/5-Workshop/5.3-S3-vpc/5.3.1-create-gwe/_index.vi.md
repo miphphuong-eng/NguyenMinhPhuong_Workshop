@@ -5,9 +5,6 @@ weight: 1
 chapter: false
 pre: "<b> 5.3.1. </b>"
 ---
-
-# 5.3.1. FASTAPI AI BACKEND & HỆ THỐNG LOCAL REST API (MEDIAPIPE + MOBILENETV3)
-
 Trong bước này, chúng ta sẽ khởi chạy **FastAPI Local Backend** trên Edge Device, tương ứng với **Bước 2, 3 và 4** trong sơ đồ kiến trúc hệ thống. Sau đó, kiểm tra quá trình tải hai mô hình AI **MediaPipe Face Landmarker** và **MobileNetV3-Small** vào bộ nhớ, đồng thời kiểm tra các REST API nội bộ thông qua giao diện **FastAPI Swagger UI**.
 
 ---
