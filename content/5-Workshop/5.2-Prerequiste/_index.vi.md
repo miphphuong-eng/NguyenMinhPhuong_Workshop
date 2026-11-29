@@ -43,9 +43,10 @@ Repository được tổ chức thành sáu thư mục chính cùng các tập l
 - **fcaj-driver-monitoring/:** Chứa mã nguồn giao diện người dùng React + Vite và các tệp âm thanh cảnh báo bằng tiếng Việt.
 - **Startup scripts:** Hai tập lệnh `1_INSTALL_FIRST_TIME.bat` và `2_START_ALL_LOCAL.bat` tự động hóa quá trình cài đặt môi trường và khởi chạy cả hai luồng xử lý chỉ bằng một thao tác.
 
-![GitHub Repository](https://miphphuong-eng.github.io/NguyenMinhPhuong_Workshop/images/01-github-repository.png)
-
-*Hình 1 – Sáu thư mục chính và các mô hình AI tại Edge trong GitHub Repository miphphuong-eng/fcaj-driver-monitoring.*
+<div style="text-align: center; margin: 20px 0;">
+  <img src="/NguyenMinhPhuong_Workshop/images/01-github-repository.png" alt="GitHub Repository" style="width: 90%; max-width: 850px; border-radius: 8px;">
+  <p><em>Hình 1 - Sáu thư mục chính và các mô hình AI tại Edge trong GitHub Repository miphphuong-eng/fcaj-driver-monitoring.</em></p>
+</div>
 
 #### 2.2. Khởi chạy FastAPI AI Backend
 
@@ -64,9 +65,10 @@ Trong quá trình thực thi sự kiện `startup_event`, backend thực hiện 
 
 Các tiến trình nền này cho phép backend đồng thời xử lý suy luận AI cục bộ, hỗ trợ xác thực người dùng và đồng bộ dữ liệu với Cloud.
 
-![FastAPI Backend](https://miphphuong-eng.github.io/NguyenMinhPhuong_Workshop/images/02-fastapi-backend.png)
-
-*Hình 2 – Command Prompt hiển thị quá trình khởi chạy thành công FastAPI AI Backend, MobileNetV3-Small, MediaPipe và các tiến trình đồng bộ nền trên cổng 8000.*
+<div style="text-align: center; margin: 20px 0;">
+  <img src="/NguyenMinhPhuong_Workshop/images/02-fastapi-backend.png" alt="FastAPI Backend" style="width: 90%; max-width: 850px; border-radius: 8px;">
+  <p><em>Hình 2 - Command Prompt hiển thị quá trình khởi chạy thành công FastAPI AI Backend, MobileNetV3-Small, MediaPipe và các tiến trình đồng bộ nền trên cổng 8000.</em></p>
+</div>
 
 #### 2.3. Tài liệu API cục bộ – FastAPI Swagger UI
 
@@ -90,9 +92,10 @@ Xử lý các chức năng đăng ký, đăng nhập (sử dụng SHA-256 để 
 
 Ghi nhận các sự kiện vi phạm vào bộ đệm cục bộ và đồng bộ trực tiếp với AWS API Gateway.
 
-![FastAPI Swagger UI](https://miphphuong-eng.github.io/NguyenMinhPhuong_Workshop/images/03-fastapi-swagger-ui.png)
-
-*Hình 3 – Giao diện FastAPI Swagger UI tại http://127.0.0.1:8000/docs hiển thị các REST API endpoint của Flow 1.*
+<div style="text-align: center; margin: 20px 0;">
+  <img src="/NguyenMinhPhuong_Workshop/images/03-fastapi-swagger-ui.png" alt="FastAPI Swagger UI" style="width: 90%; max-width: 850px; border-radius: 8px;">
+  <p><em>Hình 3 - Giao diện FastAPI Swagger UI tại http://127.0.0.1:8000/docs hiển thị các REST API endpoint của Flow 1.</em></p>
+</div>
 
 #### 2.4. Edge Monitor theo thời gian thực và cảnh báo bằng giọng nói tiếng Việt
 
@@ -129,9 +132,10 @@ Hiển thị hệ thống cảnh báo bằng giọng nói tiếng Việt với b
 - **Mất tập trung (Trái / Phải / Lên / Xuống):** "Bạn đang mất tập trung, vui lòng nhìn thẳng phía trước."
 - **Sự cố thiết bị / Ngắt kết nối camera:** "Cảnh báo sự cố kết nối thiết bị."
 
-![Edge Monitor Dashboard](https://miphphuong-eng.github.io/NguyenMinhPhuong_Workshop/images/04-edge-monitor-dashboard.png)
-
-*Hình 4 – Giao diện FCAJ Edge Monitor hiển thị hình ảnh webcam trực tiếp, các chỉ số giám sát khuôn mặt, trạng thái hành vi của tài xế và thông báo cảnh báo cục bộ.*
+<div style="text-align: center; margin: 20px 0;">
+  <img src="/NguyenMinhPhuong_Workshop/images/04-edge-monitor-dashboard.png" alt="Edge Monitor Dashboard" style="width: 90%; max-width: 850px; border-radius: 8px;">
+  <p><em>Hình 4 - Giao diện FCAJ Edge Monitor hiển thị hình ảnh webcam trực tiếp, các chỉ số giám sát khuôn mặt, trạng thái hành vi của tài xế và thông báo cảnh báo cục bộ.</em></p>
+</div>
 
 #### 2.5. Bộ đệm sự kiện cục bộ và đồng bộ ngoại tuyến
 
@@ -153,9 +157,10 @@ Quy trình đồng bộ được thực hiện theo các bước sau:
 
 Cơ chế này giúp hạn chế tình trạng mất dữ liệu giám sát do các sự cố gián đoạn mạng tạm thời.
 
-![Local Event Buffer](https://miphphuong-eng.github.io/NguyenMinhPhuong_Workshop/images/05-local-event-buffer.png)
-
-*Hình 5 – Bộ đệm sự kiện JSON cục bộ lưu trữ các sự kiện giám sát tài xế đang chờ được tự động đồng bộ.*
+<div style="text-align: center; margin: 20px 0;">
+  <img src="/NguyenMinhPhuong_Workshop/images/05-local-event-buffer.png" alt="Local Event Buffer" style="width: 90%; max-width: 850px; border-radius: 8px;">
+  <p><em>Hình 5 - Bộ đệm sự kiện JSON cục bộ lưu trữ các sự kiện giám sát tài xế đang chờ được tự động đồng bộ.</em></p>
+</div>
 
 ---
 
@@ -187,9 +192,10 @@ Cơ sở dữ liệu đáp ứng các yêu cầu sau:
 
 Ứng dụng Edge chỉ gửi metadata của sự kiện thay vì video camera gốc. Điều này giúp giảm lượng dữ liệu truyền tải không cần thiết và hỗ trợ nguyên tắc Privacy-by-Design của hệ thống.
 
-![DynamoDB Table Overview](https://miphphuong-eng.github.io/NguyenMinhPhuong_Workshop/images/06-dynamodb-table-overview.png)
-
-*Hình 6 – Tổng quan các bảng Amazon DynamoDB được sử dụng trong ứng dụng giám sát.*
+<div style="text-align: center; margin: 20px 0;">
+  <img src="/NguyenMinhPhuong_Workshop/images/06-dynamodb-table-overview.png" alt="DynamoDB Table Overview" style="width: 90%; max-width: 850px; border-radius: 8px;">
+  <p><em>Hình 6 - Tổng quan các bảng Amazon DynamoDB được sử dụng trong ứng dụng giám sát.</em></p>
+</div>
 
 #### 3.2. Bản ghi sự kiện giám sát tài xế
 
@@ -208,9 +214,10 @@ Thông tin của một sự kiện thường bao gồm:
 
 Các bản ghi này là nguồn dữ liệu cho Cloud Dashboard, cho phép người dùng xem lại lịch sử giám sát mà không cần truy cập hình ảnh hoặc video camera gốc.
 
-![DynamoDB Event Records](https://miphphuong-eng.github.io/NguyenMinhPhuong_Workshop/images/07-dynamodb-event-records.png)
-
-*Hình 7 – Các bản ghi sự kiện giám sát tài xế được lưu trữ trong Amazon DynamoDB.*
+<div style="text-align: center; margin: 20px 0;">
+  <img src="/NguyenMinhPhuong_Workshop/images/07-dynamodb-event-records.png" alt="DynamoDB Event Records" style="width: 90%; max-width: 850px; border-radius: 8px;">
+  <p><em>Hình 7 - Các bản ghi sự kiện giám sát tài xế được lưu trữ trong Amazon DynamoDB.</em></p>
+</div>
 
 #### 3.3. AWS Lambda – Các hàm xử lý Serverless Backend
 
@@ -227,9 +234,10 @@ Các hàm này chịu trách nhiệm xử lý những hoạt động của ứng
 
 Kiến trúc này cho phép backend trên Cloud thực thi theo nhu cầu mà không yêu cầu người dùng quản lý hạ tầng máy chủ.
 
-![AWS Lambda Functions](https://miphphuong-eng.github.io/NguyenMinhPhuong_Workshop/images/08-aws-lambda-functions.png)
-
-*Hình 8 – Giao diện AWS Lambda hiển thị các hàm Serverless được cấu hình cho ứng dụng.*
+<div style="text-align: center; margin: 20px 0;">
+  <img src="/NguyenMinhPhuong_Workshop/images/08-aws-lambda-functions.png" alt="AWS Lambda Functions" style="width: 90%; max-width: 850px; border-radius: 8px;">
+  <p><em>Hình 8 - Giao diện AWS Lambda hiển thị các hàm Serverless được cấu hình cho ứng dụng.</em></p>
+</div>
 
 #### 3.4. Lambda Execution Role và quyền IAM
 
@@ -246,9 +254,10 @@ Tùy theo nhiệm vụ của từng hàm, các quyền có thể bao gồm:
 
 Việc phân tách quyền thực thi giúp cải thiện tính bảo mật và khả năng quản lý của kiến trúc Serverless.
 
-![Lambda IAM Role](https://miphphuong-eng.github.io/NguyenMinhPhuong_Workshop/images/09-lambda-code-iam-role.png)
-
-*Hình 9 – Cấu hình IAM Execution Role được liên kết với các hàm AWS Lambda.*
+<div style="text-align: center; margin: 20px 0;">
+  <img src="/NguyenMinhPhuong_Workshop/images/09-lambda-code-iam-role.png" alt="Lambda IAM Role" style="width: 90%; max-width: 850px; border-radius: 8px;">
+  <p><em>Hình 9 - Cấu hình IAM Execution Role được liên kết với các hàm AWS Lambda.</em></p>
+</div>
 
 #### 3.5. Amazon API Gateway – Các REST API Routes
 
@@ -265,9 +274,10 @@ Các chức năng chính bao gồm:
 - Trả kết quả xử lý về cho bên gọi API.
 - Cung cấp một điểm truy cập API tập trung cho ứng dụng Cloud.
 
-![API Gateway Routes](https://miphphuong-eng.github.io/NguyenMinhPhuong_Workshop/images/10-api-gateway-routes.png)
-
-*Hình 10 – Amazon API Gateway hiển thị các REST API route đã cấu hình và những Lambda integration tương ứng.*
+<div style="text-align: center; margin: 20px 0;">
+  <img src="/NguyenMinhPhuong_Workshop/images/10-api-gateway-routes.png" alt="API Gateway Routes" style="width: 90%; max-width: 850px; border-radius: 8px;">
+  <p><em>Hình 10 - Amazon API Gateway hiển thị các REST API route đã cấu hình và những Lambda integration tương ứng.</em></p>
+</div>
 
 #### 3.6. Cấu hình CORS cho API Gateway
 
@@ -277,9 +287,10 @@ Cấu hình xác định các origin được phép truy cập, HTTP method và 
 
 Việc cấu hình CORS phù hợp giúp trình duyệt cho phép các yêu cầu cross-origin hợp lệ, đồng thời hạn chế những truy cập không cần thiết từ các origin chưa được phê duyệt.
 
-![API Gateway CORS](https://miphphuong-eng.github.io/NguyenMinhPhuong_Workshop/images/11-api-gateway-cors.png)
-
-*Hình 11 – Cấu hình CORS trên API Gateway phục vụ giao tiếp giữa Web Dashboard và các API backend.*
+<div style="text-align: center; margin: 20px 0;">
+  <img src="/NguyenMinhPhuong_Workshop/images/11-api-gateway-cors.png" alt="API Gateway CORS" style="width: 90%; max-width: 850px; border-radius: 8px;">
+  <p><em>Hình 11 - Cấu hình CORS trên API Gateway phục vụ giao tiếp giữa Web Dashboard và các API backend.</em></p>
+</div>
 
 #### 3.7. Amazon S3 – Lưu trữ Static Website
 
@@ -291,9 +302,10 @@ Bucket đóng vai trò là origin lưu trữ nội dung website tĩnh, sau đó 
 
 Phương pháp này giúp tách biệt môi trường lưu trữ frontend với hạ tầng xử lý API backend.
 
-![S3 Static Hosting](https://miphphuong-eng.github.io/NguyenMinhPhuong_Workshop/images/12-s3-static-hosting.png)
-
-*Hình 12 – Amazon S3 bucket được cấu hình để lưu trữ các tệp frontend tĩnh của Web Dashboard giám sát.*
+<div style="text-align: center; margin: 20px 0;">
+  <img src="/NguyenMinhPhuong_Workshop/images/12-s3-static-hosting.png" alt="S3 Static Hosting" style="width: 90%; max-width: 850px; border-radius: 8px;">
+  <p><em>Hình 12 - Amazon S3 bucket được cấu hình để lưu trữ các tệp frontend tĩnh của Web Dashboard giám sát.</em></p>
+</div>
 
 #### 3.8. Amazon CloudFront – Phân phối Web Dashboard
 
@@ -310,9 +322,10 @@ Các lợi ích chính bao gồm:
 
 Cloud Dashboard cho phép người dùng truy cập thông tin giám sát và xem lại lịch sử sự kiện của tài xế thông qua một giao diện tập trung.
 
-![CloudFront Distribution](https://miphphuong-eng.github.io/NguyenMinhPhuong_Workshop/images/13-cloudfront-distribution.png)
-
-*Hình 13 – Amazon CloudFront Distribution được cấu hình để phân phối Cloud Web Dashboard.*
+<div style="text-align: center; margin: 20px 0;">
+  <img src="/NguyenMinhPhuong_Workshop/images/13-cloudfront-distribution.png" alt="CloudFront Distribution" style="width: 90%; max-width: 850px; border-radius: 8px;">
+  <p><em>Hình 13 - Amazon CloudFront Distribution được cấu hình để phân phối Cloud Web Dashboard.</em></p>
+</div>
 
 #### 3.9. Amazon CloudWatch – Giám sát và khắc phục sự cố
 
@@ -329,36 +342,20 @@ Quá trình giám sát hỗ trợ:
 
 CloudWatch cung cấp khả năng quan sát hoạt động của môi trường AWS và hỗ trợ duy trì độ tin cậy của backend Serverless.
 
-![CloudWatch Logs](https://miphphuong-eng.github.io/NguyenMinhPhuong_Workshop/images/14-cloudwatch-logs.png)
-
-*Hình 14 – Amazon CloudWatch Logs hiển thị các bản ghi thực thi từ các hàm AWS Lambda.*
+<div style="text-align: center; margin: 20px 0;">
+  <img src="/NguyenMinhPhuong_Workshop/images/14-cloudwatch-logs.png" alt="CloudWatch Logs" style="width: 90%; max-width: 850px; border-radius: 8px;">
+  <p><em>Hình 14 - Amazon CloudWatch Logs hiển thị các bản ghi thực thi từ các hàm DriverEventWriter và DriverEventReader Lambda.</em></p>
+</div>
 
 ---
 
-### 4. Quy trình hoạt động tổng thể của hệ thống
+### 4. Kết luận
 
-Hệ thống kết hợp khả năng suy luận AI cục bộ với các dịch vụ AWS Serverless nhằm cung cấp chức năng giám sát tài xế theo thời gian thực và quản lý sự kiện tập trung.
+Dự án kết hợp khả năng xử lý AI cục bộ với các dịch vụ AWS Serverless để xây dựng hệ thống giám sát tài xế có thể hoạt động ổn định ngay cả khi kết nối Internet không khả dụng.
 
-**Quy trình xử lý tại Local Edge:**
+Luồng Local Edge AI đảm nhiệm việc xử lý webcam, nhận diện hành vi tài xế và phát cảnh báo âm thanh ngay lập tức. Trong khi đó, luồng AWS Cloud quản lý quá trình đồng bộ sự kiện, lưu trữ dữ liệu, giám sát tập trung và thống kê.
 
-1. Webcam trên laptop ghi nhận khuôn mặt của tài xế.
-2. MediaPipe trích xuất các điểm đặc trưng trên khuôn mặt.
-3. Các thuật toán Computer Vision tính toán EAR, MAR và Head Pose.
-4. DriverStateEngine đánh giá trạng thái hành vi của tài xế.
-5. Cảnh báo bằng giọng nói tiếng Việt được phát cục bộ khi phát hiện hành vi vi phạm.
-6. Metadata của sự kiện được lưu trữ tại thiết bị và đưa vào hàng đợi chờ đồng bộ.
-
-**Quy trình xử lý trên AWS Cloud:**
-
-1. Edge backend gửi metadata của các sự kiện đang chờ đến API Gateway.
-2. API Gateway chuyển tiếp yêu cầu đến hàm Lambda tương ứng.
-3. Lambda xác thực và xử lý dữ liệu đầu vào.
-4. Các bản ghi sau khi xử lý được lưu trữ trong DynamoDB.
-5. Web Dashboard truy xuất thông tin giám sát cần thiết thông qua các backend API.
-6. Amazon S3 và CloudFront phân phối giao diện frontend đến người dùng.
-7. CloudWatch thu thập log thực thi phục vụ giám sát và khắc phục sự cố.
-
-Việc tách biệt quá trình xử lý AI theo thời gian thực khỏi hoạt động quản lý dữ liệu trên Cloud giúp hệ thống duy trì khả năng giám sát cục bộ, đồng thời cung cấp khả năng lưu trữ tập trung và truy cập từ xa vào lịch sử sự kiện.
+Việc tách biệt hai luồng xử lý giúp giảm sự phụ thuộc của hệ thống vào kết nối Cloud, đồng thời vẫn duy trì khả năng quản lý và phân tích sự kiện tập trung.
 
 ---
 
