@@ -1,102 +1,118 @@
 ---
-title: "Real-Time Webcam Inference, Voice Alerting & Offline Event Buffer"
+title: "Local Edge AI Deployment"
 date: 2026-11-29
-weight: 2
+weight: 3
 chapter: false
-pre: "<b> 5.3.2. </b>"
----
-With the FastAPI AI Backend running on port `8000`, we now launch the **React Web Frontend** to test **Step 5 and Step 6 (Branch A – Local Alert Output)** as well as **Step 7 (Branch B – Local Event Buffer & Retry)** of the system architecture.
-
+pre: "<b> 5.3. </b>"
 ---
 
-## 1. Operating the `FCAJ Edge Monitor` Live Interface
+In Section 5.1, the **Hybrid Edge-Cloud Architecture** introduced **Flow 1 – Edge Device / Local (Steps 1 to 7)** as the core Artificial Intelligence processing component of the **FCAJ – Driver Drowsiness & Distraction Detection System**.
 
-1. Open a second **CMD** window, navigate to the `fcaj-driver-monitoring` frontend directory, and start the Vite development server:
+Instead of continuously transmitting video streams to the Cloud, which could introduce network latency, consume 4G/5G bandwidth, and expose personal images, the entire process is performed **100% locally on the Edge Device**.
 
-```cmd
-cd /d "C:\Users\MINH PHUONG\fcaj-driver-monitoring"
-npm run dev
-```
+This includes webcam frame capture, facial detection, eye-state classification, 3D head pose estimation, and Vietnamese voice warning generation.
 
-2. Open your browser at `http://localhost:5173` (or access the global CloudFront HTTPS endpoint `https://di8pw2yp8likv.cloudfront.net`), sign in with a driver account, select **Edge Monitor** from the left sidebar, and click **Start Camera**.
+---
+
+## 1. Software Architecture & Edge Source Code Repository
+
+The complete source code for Flow 1, together with the pretrained AI model weights, is optimized to approximately **9.15 MB** and centrally managed in the following GitHub Repository:
+
+**GitHub Repository:** [https://github.com/miphphuong-eng/fcaj-driver-monitoring](https://github.com/miphphuong-eng/fcaj-driver-monitoring)
 
 <div style="text-align: center; margin: 20px 0;">
-  <img src="/NguyenMinhPhuong_Workshop/images/04-edge-monitor-dashboard.png" alt="FCAJ Edge Monitor Real-Time Webcam Inference" style="width: 90%; max-width: 1200px; border-radius: 8px;">
-  <p><em>Figure 4 - FCAJ Edge Monitor analyzing a live webcam stream in real time, displaying EAR, MAR, 3D Head Pose (Pitch/Yaw), Local Alert Output status, and Edge Watchdog telemetry.</em></p>
+  <img src="/NguyenMinhPhuong_Workshop/images/01-github-repository.png" alt="FCAJ GitHub Repository Structure" style="width: 92%; max-width: 1100px; border-radius: 8px;">
+  <p><em>Figure 1 - Six core directories and the automation scripts in the FCAJ GitHub Repository.</em></p>
 </div>
 
-### Real-Time Biometric & Watchdog Telemetry Cards (Figure 4)
+### Detailed Explanation of the Six Core Directories and Components
 
-- **`Eye Aspect Ratio (EAR)` Card:** Displays the bilateral average EAR (e.g., `0.342` when the eyes are open), alongside independent left/right eye classifications from MobileNetV3-Small (`Left: 0.284 (Half-Open) | Right: 0.399 (Open)`).
-
-- **`Mouth Aspect Ratio (MAR)` Card:** Displays the mouth-opening ratio computed from MediaPipe inner lip landmarks (e.g., `0.158` when the mouth is closed, increasing to `>= 0.50` during a yawn).
-
-- **`Head Pose & Gaze` Card:** Displays real-time 3D Euler angles (`Pitch` for vertical head tilt and `Yaw` for horizontal head rotation, e.g., `Pitch: -1.9° | Yaw: -21.9°`, `Pose Valid`). Drivers can click **Recalibrate Head Pose** at any time to reset their neutral `0°` reference posture.
-
-- **`Local Alert Output` Card:** Reflects the current state of the local audio engine, including `Audio Active`, `Testing Beep`, `Muted (1m)`, `Audio Blocked`, or the Vietnamese voice prompt currently playing.
-
-- **`Edge Watchdog` & `Local Events` Panels:** Monitor backend connectivity (`API ONLINE`), optical clarity (`Lens Clarity: Clear 98%`), camera occlusion, sunglasses detection (`FA-08`), and candidate-state transitions in real time.
-
----
-
-## 2. Spatiotemporal Behavior Rules (`DriverStateEngine`) & Vietnamese Voice Alerts
-
-At **Steps 4, 5, and 6**, instead of triggering alerts based on single-frame noise, the `DriverStateEngine` evaluates sustained behavior durations across a sliding temporal window. It then plays **embedded native Vietnamese voice prompts (`.mp3` files bundled directly in the client application)** through the computer speaker.
-
-| Driver Behavior & Candidate State | Trigger Threshold in `DriverStateEngine` | Anti-False Positive Mechanism | Local Vietnamese Voice Alert Prompt |
-|---|---|---|---|
-| **1. Drowsiness — Eye Closure (`DROWSY_CANDIDATE`)** | Bilateral eye closure (`EAR < 0.195`, confirmed by MobileNetV3) sustained for **≥ 1.4 seconds**. | **Instant Release on Eye Open:** The engine checks real-time `EAR` on every frame. As soon as the driver opens their eyes (`EAR >= 0.195`), the voice alert stops immediately. | 🔊 *"Cảnh báo! Bạn đang buồn ngủ, hãy tỉnh táo ngay!"* |
-| **2. Drowsiness — Yawning (`YAWNING_CANDIDATE`)** | Mouth opening **`MAR >= 0.50`** sustained for **≥ 0.70 seconds**. | **Jaw-Drop Pitch Compensation & Hand-Occlusion Grace (`FA-09`):** When the mouth opens (`MAR >= 0.42`), lower-jaw movement is excluded from `Pitch` distraction calculations. Active yawns are also preserved for `1.2s` if the driver covers their mouth with a hand. | 🔊 *"Cảnh báo! Bạn đang buồn ngủ, hãy tỉnh táo ngay!"* |
-| **3. Distraction — Left / Right Head Turn (`DISTRACTION_CANDIDATE`)** | Horizontal head rotation **`|Yaw| >= 19.5°`** sustained continuously for **≥ 3.0 seconds**. | **Rearview Mirror Glance Filtering (`FA-06`):** The 3-second delay allows normal rearview and side-mirror checks lasting less than 3 seconds without triggering false distraction alarms. | 🔊 *"Bạn đang mất tập trung, vui lòng nhìn thẳng phía trước."* |
-| **4. Distraction — Looking Up / Down (`DISTRACTION_CANDIDATE`)** | Vertical head tilt **`|Pitch| >= 11.5°`**, while the mouth is closed (`MAR < 0.42`), sustained for **≥ 3.0 seconds**. | Distinguishes sustained phone viewing or head nodding from brief vertical glances. | 🔊 *"Bạn đang mất tập trung, vui lòng nhìn thẳng phía trước."* |
-| **5. Camera Occlusion / Hardware Fault (`OCCLUDED / FAULT`)** | No face detected for **≥ 2.5 seconds**, unexpected webcam disconnection (`ERR-01`), or backend connection loss (`ERR-04`). | Automatically switches to the **In-Browser MediaPipe WASM Fail-safe Engine** and displays a critical red diagnostic banner in the UI. | 🔊 *"Cảnh báo sự cố kết nối thiết bị."* |
+| Directory / File | Main Components | Responsibilities in Flow 1 (Flow A & Flow B Integration) |
+|---|---|---|
+| **`backend/`** | `app/main.py`, `app/api/inference.py`, `app/api/auth.py`, `app/api/events.py`, `app/services/driver_state_engine.py` | Local inference server using **FastAPI + Uvicorn** (`http://127.0.0.1:8000`). Manages the AI pipeline, temporal behavior analysis through `DriverStateEngine`, and event synchronization with AWS Cloud. |
+| **`models/`** | `mediapipe/face_landmarker.task`, `pretrained/safedrive/mobilenet_webcam.pth` | Stores two pretrained AI models running offline on the Edge Device: **MediaPipe Face Landmarker** (478 3D landmarks) and **MobileNetV3-Small** (CNN-based eye classification using `64x64` images). |
+| **`src/`** | `features/eye_aspect_ratio.py`, `features/head_pose.py`, `pipeline/eye_roi_preprocessor_v2.py` | Implements spatial feature extraction, including Eye ROI cropping, EAR, MAR, and 3D Euler angle estimation (`Pitch`, `Yaw`, `Roll`). |
+| **`data/`** | `calibration/head_pose.json`, `driver_events.json`, `users.json`, `features/*.csv` | Stores driver head-pose calibration data (`0°` reference), research feature logs in CSV format (**Branch C**), and the offline event buffer (**Branch B – Local Event Buffer & Retry**). |
+| **`fcaj-driver-monitoring/`** | `src/features/pages/edgeMonitor/`, `src/services/edgeInferenceApi.js`, `src/services/vietnameseVoiceData.js` | React + Vite frontend. Controls webcam capture, displays real-time monitoring information, and triggers Vietnamese voice warnings (**Branch A – Local Alert Output**). |
+| **`1_INSTALL_FIRST_TIME.bat` & `2_START_ALL_LOCAL.bat`** | Batch automation scripts | Automatically initializes the Python virtual environment (`.venv`), installs dependencies, and starts both the Backend (Port 8000) and Frontend (Port 5173) with a double-click. |
 
 ---
 
-## 3. Verifying the Local Event Buffer & Offline Retry Queue (`data/driver_events.json`)
+## 2. Dual AI Processing Mechanism: MediaPipe Face Landmarker & MobileNetV3-Small
 
-As depicted in **Step 7 (Branch B – Local Event Buffer & Retry)** and **Step 8 (HTTPS POST /events)**, whenever a violation is confirmed:
+An important technical feature of FCAJ at **Step 3 (`AI Core` → `Spatial Feature Extraction`)** is the combination of **3D Geometric Landmarks** and **Deep CNN Image Classification**.
 
-1. The local voice alert plays immediately through the computer speaker without waiting for the cloud (**Branch A**).
-2. The `Event Metadata Generator` writes a compact JSON record into `data/driver_events.json` (**Branch B**) and asynchronously transmits it to **Amazon API Gateway (`POST /events`)**.
+### 2.1. MediaPipe Face Landmarker (478 3D Landmarks)
 
-Open `C:\Users\MINH PHUONG\FCAJ_HANDOVER\data\driver_events.json` to inspect the recorded event payloads:
+MediaPipe is responsible for facial landmark detection and geometric feature extraction.
 
-<div style="text-align: center; margin: 20px 0;">
-  <img src="/NguyenMinhPhuong_Workshop/images/05-local-event-buffer.png" alt="Local Event Buffer driver_events.json" style="width: 90%; max-width: 1200px; border-radius: 8px;">
-  <p><em>Figure 5 - Local event buffer `data/driver_events.json` storing lightweight JSON metadata (approximately 220 bytes per event) with the `"synced_to_aws": true` synchronization flag.</em></p>
-</div>
+- Extracts 478 three-dimensional facial coordinates `(x, y, z)` and a `4x4 Facial Transformation Matrix`.
+- Calculates **EAR (Eye Aspect Ratio)** using six landmarks around each eye:
+  - Left eye: `[362, 385, 387, 263, 373, 380]`
+  - Right eye: `[33, 160, 158, 133, 153, 144]`
+- Calculates **MAR (Mouth Aspect Ratio)** using lip landmarks `[78, 13, 14, 308]` to measure mouth openness and identify potential yawning behavior.
+- Solves the 3D rotation matrix to estimate three Euler angles:
+  - **Pitch:** Head nodding or looking up and down.
+  - **Yaw:** Head turning left or right.
+  - **Roll:** Head tilting sideways.
 
-### Key Architectural Guarantees Verified in Figure 5
+### 2.2. MobileNetV3-Small (`EyeROIPreprocessorV2`)
 
-- **Privacy-by-Design (`AWS-18` — Zero Raw Image Upload):** Each record in `driver_events.json` contains only text and numeric telemetry fields, such as `id`, `time`, `timestamp`, `driverId`, `category`, `violationType`, `severity`, `edgeIntervention`, `ear`, `mar`, `pitch`, and `yaw`. Raw webcam images and video streams never leave the Edge Device.
+MobileNetV3-Small complements MediaPipe by classifying the eye states using deep learning.
 
-- **Offline Survival & Idempotent Retry (`ERR-08`):**
-  - When online, events are sent to AWS API Gateway (`POST /events`) and marked as **`"synced_to_aws": true`** after successful synchronization.
-  - If Internet connectivity is lost, new events are buffered locally with **`"synced_to_aws": false`**.
-  - Once connectivity is restored, the backend `AWS Offline Event Retry Queue Worker` and the frontend `online` event listener attempt to send pending records to **Amazon DynamoDB** using their original event ID (`id`). This supports retry and duplicate-event protection.
+- Uses the eye coordinates detected by MediaPipe to crop the left and right eye regions separately (`crop_scale = 2.5`).
+- Converts each eye image into a `64x64 Grayscale` image and normalizes pixel values to the range `[0, 1]`.
+- Passes each eye image through the **MobileNetV3-Small** network to classify three states:
+  - `Open`: Eye fully open.
+  - `Half-Open`: Eye partially open.
+  - `Closed`: Eye closed.
+- Returns the classification probability, including `closed_prob`, to support subsequent temporal analysis.
+
+### 2.3. Cross-Validation & Sunglasses Detection
+
+To improve detection reliability, the system combines deep learning predictions with geometric features.
+
+- Measures the average brightness of the eye region (`eye_luma`) relative to the face to identify potential dark sunglasses.
+- Compares MobileNetV3-Small's `Closed` probability with the geometric condition `EAR < 0.195`.
+- Uses these signals together to reduce false-positive eye-closure alerts, particularly in challenging lighting conditions or when the driver wears dark sunglasses.
 
 ---
 
-## 4. Verification and Expected Results
+## 3. Practical Deployment Steps in Section 5.3
 
-After starting the frontend and enabling the webcam, verify the following:
+The implementation and testing of Flow 1 are divided into two practical steps:
 
-1. The **Edge Monitor** page can access the webcam and display the live video stream.
-2. The biometric cards display real-time EAR, MAR, and head-pose information.
-3. The local audio engine displays its current status and plays the appropriate Vietnamese voice alert when a behavior threshold is reached.
-4. The `Local Events` panel displays detected candidate-state transitions.
-5. Confirmed events are recorded in `data/driver_events.json`.
-6. When network connectivity is unavailable, new events remain in the local buffer and can be retried after the connection is restored.
+### 3.1. Start FastAPI Backend & AI Models (MediaPipe + MobileNetV3)
 
-These checks confirm that the Edge Device can perform local inference, issue immediate audio warnings, and preserve event metadata independently of temporary cloud connectivity.
+**[5.3.1. Start FastAPI Backend & AI Models](5.3.1-create-gwe/)**
+
+This step covers:
+
+- Starting the local AI inference server on port `8000`.
+- Loading pretrained AI model weights into RAM/GPU.
+- Initializing background synchronization workers.
+- Checking Backend API endpoints through Swagger UI.
+- Verifying that the local inference service is running correctly.
+
+### 3.2. Webcam Detection, Voice Alerts & Offline Event Buffer
+
+**[5.3.2. Test Webcam Detection, Voice Alerts & Offline Event Buffer](5.3.2-test-gwe/)**
+
+This step covers:
+
+- Connecting the webcam to the `Edge Monitor` interface.
+- Testing real-time facial analysis and driver behavior detection.
+- Verifying `DriverStateEngine` and its configured alert thresholds.
+- Testing Vietnamese voice warnings through the computer speaker.
+- Verifying offline event storage in `data/driver_events.json`.
+- Checking automatic event synchronization and retry behavior when Internet connectivity is restored.
 
 ---
 
-## 5. Conclusion
+## 4. Conclusion
 
-The React frontend connects the webcam interface to the FastAPI AI Backend and provides real-time monitoring of the driver's condition. The `DriverStateEngine` evaluates behavior over time to reduce false alarms, while the local audio engine delivers Vietnamese voice alerts directly through the computer speaker.
+Flow 1 is the core processing component of the FCAJ Driver Drowsiness & Distraction Detection System. By combining MediaPipe Face Landmarker with MobileNetV3-Small, the system can analyze facial landmarks, classify eye states, extract spatial features, and evaluate driver behavior over time.
 
-The local event buffer provides an additional reliability layer by storing event metadata before synchronization with AWS. This allows the Edge system to continue detecting and recording events even when Internet connectivity is temporarily unavailable.
+All critical inference and warning operations are performed locally on the Edge Device. This approach reduces network dependency, minimizes data transmission, and allows the driver monitoring process to continue even when the Internet connection is unavailable.
 
-Together, these components complete the main local monitoring and alerting flow before the system proceeds to cloud-side event processing and synchronization.
+The two practical deployment steps in this section establish the local Backend, initialize AI models, connect the webcam, and verify immediate warning and offline event-buffer functionality before integrating with AWS Cloud.
