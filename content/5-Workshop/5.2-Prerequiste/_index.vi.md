@@ -6,6 +6,7 @@ weight: 2
 chapter: false
 pre: "<b> 5.2. </b>"
 ---
+
 ## HỆ THỐNG GIÁM SÁT TÀI XẾ BUỒN NGỦ TẠI EDGE
 
 ### 1. Tổng quan dự án
@@ -42,7 +43,7 @@ Repository được tổ chức thành sáu thư mục chính cùng các tập l
 - **fcaj-driver-monitoring/:** Chứa mã nguồn giao diện người dùng React + Vite và các tệp âm thanh cảnh báo bằng tiếng Việt.
 - **Startup scripts:** Hai tập lệnh `1_INSTALL_FIRST_TIME.bat` và `2_START_ALL_LOCAL.bat` tự động hóa quá trình cài đặt môi trường và khởi chạy cả hai luồng xử lý chỉ bằng một thao tác.
 
-![GitHub Repository]({{< relURL "images/01-github-repository.png" >}})
+![GitHub Repository](https://miphphuong-eng.github.io/NguyenMinhPhuong_Workshop/images/01-github-repository.png)
 
 *Hình 1 – Sáu thư mục chính và các mô hình AI tại Edge trong GitHub Repository miphphuong-eng/fcaj-driver-monitoring.*
 
@@ -63,7 +64,7 @@ Trong quá trình thực thi sự kiện `startup_event`, backend thực hiện 
 
 Các tiến trình nền này cho phép backend đồng thời xử lý suy luận AI cục bộ, hỗ trợ xác thực người dùng và đồng bộ dữ liệu với Cloud.
 
-![FastAPI Backend]({{< relURL "images/02-fastapi-backend.png" >}})
+![FastAPI Backend](https://miphphuong-eng.github.io/NguyenMinhPhuong_Workshop/images/02-fastapi-backend.png)
 
 *Hình 2 – Command Prompt hiển thị quá trình khởi chạy thành công FastAPI AI Backend, MobileNetV3-Small, MediaPipe và các tiến trình đồng bộ nền trên cổng 8000.*
 
@@ -89,7 +90,7 @@ Xử lý các chức năng đăng ký, đăng nhập (sử dụng SHA-256 để 
 
 Ghi nhận các sự kiện vi phạm vào bộ đệm cục bộ và đồng bộ trực tiếp với AWS API Gateway.
 
-![FastAPI Swagger UI]({{< relURL "images/03-fastapi-swagger-ui.png" >}})
+![FastAPI Swagger UI](https://miphphuong-eng.github.io/NguyenMinhPhuong_Workshop/images/03-fastapi-swagger-ui.png)
 
 *Hình 3 – Giao diện FastAPI Swagger UI tại http://127.0.0.1:8000/docs hiển thị các REST API endpoint của Flow 1.*
 
@@ -128,7 +129,7 @@ Hiển thị hệ thống cảnh báo bằng giọng nói tiếng Việt với b
 - **Mất tập trung (Trái / Phải / Lên / Xuống):** "Bạn đang mất tập trung, vui lòng nhìn thẳng phía trước."
 - **Sự cố thiết bị / Ngắt kết nối camera:** "Cảnh báo sự cố kết nối thiết bị."
 
-![Edge Monitor Dashboard]({{< relURL "images/04-edge-monitor-dashboard.png" >}})
+![Edge Monitor Dashboard](https://miphphuong-eng.github.io/NguyenMinhPhuong_Workshop/images/04-edge-monitor-dashboard.png)
 
 *Hình 4 – Giao diện FCAJ Edge Monitor hiển thị hình ảnh webcam trực tiếp, các chỉ số giám sát khuôn mặt, trạng thái hành vi của tài xế và thông báo cảnh báo cục bộ.*
 
@@ -152,7 +153,7 @@ Quy trình đồng bộ được thực hiện theo các bước sau:
 
 Cơ chế này giúp hạn chế tình trạng mất dữ liệu giám sát do các sự cố gián đoạn mạng tạm thời.
 
-![Local Event Buffer]({{< relURL "images/05-local-event-buffer.png" >}})
+![Local Event Buffer](https://miphphuong-eng.github.io/NguyenMinhPhuong_Workshop/images/05-local-event-buffer.png)
 
 *Hình 5 – Bộ đệm sự kiện JSON cục bộ lưu trữ các sự kiện giám sát tài xế đang chờ được tự động đồng bộ.*
 
@@ -186,9 +187,9 @@ Cơ sở dữ liệu đáp ứng các yêu cầu sau:
 
 Ứng dụng Edge chỉ gửi metadata của sự kiện thay vì video camera gốc. Điều này giúp giảm lượng dữ liệu truyền tải không cần thiết và hỗ trợ nguyên tắc Privacy-by-Design của hệ thống.
 
-![DynamoDB Table Overview]({{< relURL "images/06-dynamodb-table-overview.png" >}})
+![DynamoDB Table Overview](https://miphphuong-eng.github.io/NguyenMinhPhuong_Workshop/images/06-dynamodb-table-overview.png)
 
-*Hình 6 – Tổng quan các bảng Amazon DynamoDB hiển thị những tài nguyên cơ sở dữ liệu được sử dụng trong ứng dụng giám sát.*
+*Hình 6 – Tổng quan các bảng Amazon DynamoDB được sử dụng trong ứng dụng giám sát.*
 
 #### 3.2. Bản ghi sự kiện giám sát tài xế
 
@@ -207,7 +208,7 @@ Thông tin của một sự kiện thường bao gồm:
 
 Các bản ghi này là nguồn dữ liệu cho Cloud Dashboard, cho phép người dùng xem lại lịch sử giám sát mà không cần truy cập hình ảnh hoặc video camera gốc.
 
-![DynamoDB Event Records]({{< relURL "images/07-dynamodb-event-records.png" >}})
+![DynamoDB Event Records](https://miphphuong-eng.github.io/NguyenMinhPhuong_Workshop/images/07-dynamodb-event-records.png)
 
 *Hình 7 – Các bản ghi sự kiện giám sát tài xế được lưu trữ trong Amazon DynamoDB.*
 
@@ -226,7 +227,7 @@ Các hàm này chịu trách nhiệm xử lý những hoạt động của ứng
 
 Kiến trúc này cho phép backend trên Cloud thực thi theo nhu cầu mà không yêu cầu người dùng quản lý hạ tầng máy chủ.
 
-![AWS Lambda Functions]({{< relURL "images/08-aws-lambda-functions.png" >}})
+![AWS Lambda Functions](https://miphphuong-eng.github.io/NguyenMinhPhuong_Workshop/images/08-aws-lambda-functions.png)
 
 *Hình 8 – Giao diện AWS Lambda hiển thị các hàm Serverless được cấu hình cho ứng dụng.*
 
@@ -245,7 +246,7 @@ Tùy theo nhiệm vụ của từng hàm, các quyền có thể bao gồm:
 
 Việc phân tách quyền thực thi giúp cải thiện tính bảo mật và khả năng quản lý của kiến trúc Serverless.
 
-![Lambda IAM Role]({{< relURL "images/09-lambda-code-iam-role.png" >}})
+![Lambda IAM Role](https://miphphuong-eng.github.io/NguyenMinhPhuong_Workshop/images/09-lambda-code-iam-role.png)
 
 *Hình 9 – Cấu hình IAM Execution Role được liên kết với các hàm AWS Lambda.*
 
@@ -264,7 +265,7 @@ Các chức năng chính bao gồm:
 - Trả kết quả xử lý về cho bên gọi API.
 - Cung cấp một điểm truy cập API tập trung cho ứng dụng Cloud.
 
-![API Gateway Routes]({{< relURL "images/10-api-gateway-routes.png" >}})
+![API Gateway Routes](https://miphphuong-eng.github.io/NguyenMinhPhuong_Workshop/images/10-api-gateway-routes.png)
 
 *Hình 10 – Amazon API Gateway hiển thị các REST API route đã cấu hình và những Lambda integration tương ứng.*
 
@@ -276,7 +277,7 @@ Cấu hình xác định các origin được phép truy cập, HTTP method và 
 
 Việc cấu hình CORS phù hợp giúp trình duyệt cho phép các yêu cầu cross-origin hợp lệ, đồng thời hạn chế những truy cập không cần thiết từ các origin chưa được phê duyệt.
 
-![API Gateway CORS]({{< relURL "images/11-api-gateway-cors.png" >}})
+![API Gateway CORS](https://miphphuong-eng.github.io/NguyenMinhPhuong_Workshop/images/11-api-gateway-cors.png)
 
 *Hình 11 – Cấu hình CORS trên API Gateway phục vụ giao tiếp giữa Web Dashboard và các API backend.*
 
@@ -290,7 +291,7 @@ Bucket đóng vai trò là origin lưu trữ nội dung website tĩnh, sau đó 
 
 Phương pháp này giúp tách biệt môi trường lưu trữ frontend với hạ tầng xử lý API backend.
 
-![S3 Static Hosting]({{< relURL "images/12-s3-static-hosting.png" >}})
+![S3 Static Hosting](https://miphphuong-eng.github.io/NguyenMinhPhuong_Workshop/images/12-s3-static-hosting.png)
 
 *Hình 12 – Amazon S3 bucket được cấu hình để lưu trữ các tệp frontend tĩnh của Web Dashboard giám sát.*
 
@@ -309,7 +310,7 @@ Các lợi ích chính bao gồm:
 
 Cloud Dashboard cho phép người dùng truy cập thông tin giám sát và xem lại lịch sử sự kiện của tài xế thông qua một giao diện tập trung.
 
-![CloudFront Distribution]({{< relURL "images/13-cloudfront-distribution.png" >}})
+![CloudFront Distribution](https://miphphuong-eng.github.io/NguyenMinhPhuong_Workshop/images/13-cloudfront-distribution.png)
 
 *Hình 13 – Amazon CloudFront Distribution được cấu hình để phân phối Cloud Web Dashboard.*
 
@@ -328,7 +329,7 @@ Quá trình giám sát hỗ trợ:
 
 CloudWatch cung cấp khả năng quan sát hoạt động của môi trường AWS và hỗ trợ duy trì độ tin cậy của backend Serverless.
 
-![CloudWatch Logs]({{< relURL "images/14-cloudwatch-logs.png" >}})
+![CloudWatch Logs](https://miphphuong-eng.github.io/NguyenMinhPhuong_Workshop/images/14-cloudwatch-logs.png)
 
 *Hình 14 – Amazon CloudWatch Logs hiển thị các bản ghi thực thi từ các hàm AWS Lambda.*
 
