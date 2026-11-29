@@ -7,6 +7,8 @@ chapter: false
 pre: "<b> 5.1. </b>"
 ---
 
+# 5.1. TỔNG QUAN & KIẾN TRÚC HỆ THỐNG
+
 Trước khi bắt đầu triển khai thực hành trên thiết bị biên và AWS Management Console, chúng ta cần nắm rõ kiến trúc tổng thể của hệ thống **FCAJ – Driver Drowsiness & Distraction Detection (Hệ thống phát hiện tài xế buồn ngủ và mất tập trung)**.
 
 Hệ thống được thiết kế theo mô hình **Hybrid Edge-Cloud**, kết hợp xử lý trí tuệ nhân tạo (AI) trực tiếp trên thiết bị biên (Edge Device) với các dịch vụ AWS Serverless trên nền tảng Cloud.
