@@ -1,398 +1,406 @@
+---
+title: "5.2. Điều kiện tiên quyết"
+date: 2026-11-29
+weight: 2
+chapter: false
+---
 
 ---
-title: "Prerequisites"
+title: "Điều kiện tiên quyết"
 date: 2026-11-29
 weight: 2
 chapter: false
 pre: "<b> 5.2. </b>"
 ---
 
+# 5.2. ĐIỀU KIỆN TIÊN QUYẾT
+
 ## EDGE DRIVER DROWSINESS MONITORING SYSTEM
 
-### 1. Project Overview
+### 1. Tổng quan dự án
 
-The Edge Driver Drowsiness Monitoring System is an AI-powered application designed to detect driver drowsiness, yawning, and distraction in real time using computer vision.
+Edge Driver Drowsiness Monitoring System là hệ thống ứng dụng trí tuệ nhân tạo (AI) và thị giác máy tính nhằm phát hiện tình trạng buồn ngủ, ngáp và mất tập trung của tài xế trong thời gian thực.
 
-The system consists of two independent processing flows:
+Hệ thống được thiết kế với hai luồng xử lý độc lập:
 
-- **Flow 1 – Local Edge AI:** Processes webcam frames directly on the Edge device (Laptop), detects driver behaviors, and triggers immediate Vietnamese voice alerts through the laptop speaker.
-- **Flow 2 – AWS Serverless Cloud:** Receives event metadata from the Edge device, stores monitoring records, and provides a Web Dashboard for viewing event history and statistics.
+- **Flow 1 – Local Edge AI:** Xử lý trực tiếp hình ảnh từ webcam trên thiết bị Edge (Laptop), nhận diện hành vi của tài xế và phát cảnh báo bằng giọng nói tiếng Việt thông qua loa máy tính.
+- **Flow 2 – AWS Serverless Cloud:** Tiếp nhận dữ liệu sự kiện từ thiết bị Edge, lưu trữ lịch sử giám sát và cung cấp Web Dashboard để người dùng theo dõi lịch sử sự kiện và thống kê.
 
-The Edge application continues detecting driver behaviors and generating local alerts even when the Internet connection is unavailable. Once connectivity is restored, pending events are automatically synchronized with AWS.
+Ứng dụng Edge vẫn tiếp tục nhận diện hành vi và phát cảnh báo ngay cả khi mất kết nối Internet. Khi kết nối được khôi phục, các sự kiện đang chờ sẽ tự động được đồng bộ lên AWS.
 
-Following the Privacy-by-Design principle, the system only sends event metadata to the Cloud instead of continuously uploading driver images or video footage.
+Tuân theo nguyên tắc Privacy-by-Design, hệ thống chỉ gửi metadata của các sự kiện lên Cloud thay vì liên tục tải hình ảnh hoặc video của tài xế lên máy chủ.
 
 ---
 
-### 2. Flow 1 – Local Edge AI Environment
+### 2. Flow 1 – Môi trường xử lý AI cục bộ (Local Edge AI)
 
-#### 2.1. GitHub Repository and Source Code Structure
+#### 2.1. GitHub Repository và cấu trúc mã nguồn
 
-To ensure lightweight deployment and efficient operation on Edge devices (Laptops), the project source code has been standardized, unnecessary virtual environment files have been removed, and the repository has been optimized to approximately 9.15 MB.
+Để đảm bảo ứng dụng có dung lượng nhẹ và hoạt động hiệu quả trên các thiết bị Edge (Laptop), mã nguồn dự án đã được chuẩn hóa, loại bỏ các tệp môi trường ảo không cần thiết và tối ưu dung lượng repository xuống khoảng 9.15 MB.
 
-The official source code is available at:
+Mã nguồn chính thức của dự án được lưu trữ tại:
 
 [GitHub Repository – miphphuong-eng/fcaj-driver-monitoring](https://github.com/miphphuong-eng/fcaj-driver-monitoring)
 
-The repository is organized into six core directories and supporting startup scripts:
+Repository được tổ chức thành sáu thư mục chính cùng các tập lệnh khởi chạy hỗ trợ:
 
-- **backend/:** Contains the FastAPI Server, Temporal Driver State Engine, Gmail SMTP OTP authentication service, and AWS DynamoDB synchronization bridge.
-- **models/:** Stores two local AI model weights: MediaPipe Face Landmarker (`face_landmarker.task`) for extracting 478 three-dimensional facial landmarks and MobileNetV3-Small (`mobilenet_webcam.pth`) for classifying 64x64 cropped eye images.
-- **src/:** Contains computer vision algorithms for calculating Eye Aspect Ratio (EAR), Mouth Aspect Ratio (MAR), three-dimensional Head Pose (Pitch, Yaw, Roll), and the `EyeROIPreprocessorV2` eye-region preprocessing component.
-- **data/:** Stores driver head-pose calibration settings (`calibration/head_pose.json`), account information, and the offline event buffer (`driver_events.json`).
-- **fcaj-driver-monitoring/:** Contains the React + Vite user interface source code and Vietnamese voice alert audio files.
-- **Startup scripts:** `1_INSTALL_FIRST_TIME.bat` and `2_START_ALL_LOCAL.bat` automate environment installation and launch both processing flows with a single click.
+- **backend/:** Chứa FastAPI Server, Temporal Driver State Engine, dịch vụ xác thực OTP qua Gmail SMTP và thành phần đồng bộ dữ liệu với AWS DynamoDB.
+- **models/:** Lưu trữ hai mô hình AI chạy cục bộ: MediaPipe Face Landmarker (`face_landmarker.task`) để trích xuất 478 điểm mốc khuôn mặt 3D và MobileNetV3-Small (`mobilenet_webcam.pth`) để phân loại ảnh vùng mắt đã được cắt về kích thước 64x64.
+- **src/:** Chứa các thuật toán thị giác máy tính để tính toán Eye Aspect Ratio (EAR), Mouth Aspect Ratio (MAR), Head Pose ba chiều (Pitch, Yaw, Roll) và thành phần tiền xử lý vùng mắt `EyeROIPreprocessorV2`.
+- **data/:** Lưu trữ thông tin hiệu chuẩn tư thế đầu của tài xế (`calibration/head_pose.json`), thông tin tài khoản và bộ đệm sự kiện ngoại tuyến (`driver_events.json`).
+- **fcaj-driver-monitoring/:** Chứa mã nguồn giao diện người dùng React + Vite và các tệp âm thanh cảnh báo bằng tiếng Việt.
+- **Startup scripts:** Hai tập lệnh `1_INSTALL_FIRST_TIME.bat` và `2_START_ALL_LOCAL.bat` hỗ trợ tự động cài đặt môi trường và khởi chạy các thành phần cần thiết chỉ bằng một lần nhấn.
 
 ![GitHub Repository]({{< relURL "images/01-github-repository.png" >}})
 
-*Figure 1 – Six core directories and Edge AI model weights in the miphphuong-eng/fcaj-driver-monitoring GitHub Repository.*
+*Hình 1 – Cấu trúc sáu thư mục chính và các mô hình AI cục bộ trong GitHub Repository miphphuong-eng/fcaj-driver-monitoring.*
 
-#### 2.2. Starting the FastAPI AI Backend
+#### 2.2. Khởi chạy FastAPI AI Backend
 
-The local backend is started using the `run_backend.bat` script.
+Backend cục bộ được khởi chạy thông qua tập lệnh `run_backend.bat`.
 
-When executed, the script automatically releases port 8000 and starts the Uvicorn FastAPI server at:
+Khi thực thi, tập lệnh tự động giải phóng cổng 8000 nếu đang được sử dụng và khởi chạy Uvicorn FastAPI Server tại địa chỉ:
 
 `http://127.0.0.1:8000`
 
-During the `startup_event`, the backend performs four important tasks:
+Trong quá trình thực thi sự kiện `startup_event`, backend thực hiện bốn nhiệm vụ quan trọng:
 
-1. Loads the MobileNetV3-Small eye classification model into memory using CPU or CUDA.
-2. Loads the MediaPipe Face Landmarker model into RAM, preparing it for low-latency inference (less than 25 ms per frame).
-3. Starts the **Cloud OTP Relay Worker** background process. This worker continuously monitors the `__fcaj_otp_queue__` queue in AWS DynamoDB and sends six-digit OTP verification codes through Gmail SMTP to users accessing the CloudFront application.
-4. Starts the **AWS Offline Event Retry Queue Worker**. This worker automatically synchronizes pending events with AWS DynamoDB when Internet connectivity is restored.
+1. Nạp mô hình phân loại vùng mắt MobileNetV3-Small vào bộ nhớ bằng CPU hoặc CUDA.
+2. Nạp mô hình MediaPipe Face Landmarker vào RAM, chuẩn bị cho quá trình suy luận AI với độ trễ thấp (dưới 25 ms mỗi frame).
+3. Khởi chạy tiến trình nền **Cloud OTP Relay Worker**. Worker này liên tục theo dõi hàng đợi `__fcaj_otp_queue__` trong AWS DynamoDB và gửi mã xác thực OTP gồm sáu chữ số thông qua Gmail SMTP đến người dùng truy cập ứng dụng CloudFront.
+4. Khởi chạy **AWS Offline Event Retry Queue Worker**. Worker này tự động đồng bộ các sự kiện đang chờ lên AWS DynamoDB khi kết nối Internet được khôi phục.
 
-These background processes allow the backend to handle local AI inference, authentication support, and Cloud synchronization.
+Các tiến trình nền này giúp backend đồng thời xử lý suy luận AI cục bộ, hỗ trợ xác thực người dùng và đồng bộ dữ liệu với Cloud.
 
 ![FastAPI Backend]({{< relURL "images/02-fastapi-backend.png" >}})
 
-*Figure 2 – Command Prompt showing the successful startup of the FastAPI AI Backend, MobileNetV3-Small, MediaPipe, and background synchronization processes on port 8000.*
+*Hình 2 – Cửa sổ Command Prompt hiển thị quá trình khởi chạy thành công FastAPI AI Backend, MobileNetV3-Small, MediaPipe và các tiến trình đồng bộ dữ liệu trên cổng 8000.*
 
-#### 2.3. Local API Documentation – FastAPI Swagger UI
+#### 2.3. Tài liệu API cục bộ – FastAPI Swagger UI
 
-All endpoints in Flow 1 follow the RESTful architecture and are documented through the interactive OpenAPI Swagger UI at:
+Tất cả các endpoint trong Flow 1 được xây dựng theo kiến trúc RESTful và được tài liệu hóa thông qua giao diện OpenAPI Swagger UI tại địa chỉ:
 
 `http://127.0.0.1:8000/docs`
 
-The system organizes its APIs into three main groups:
+Hệ thống tổ chức các API thành ba nhóm chính:
 
 **AI Inference APIs (`/api/v1/...`):**
 
-- `POST /api/v1/inference/frame`: Receives individual webcam frames and returns eye/mouth coordinates, EAR, MAR, Head Pose angles (Pitch, Yaw, Roll), sunglasses detection status (`sunglasses_detected`), and behavioral states from the DriverStateEngine.
-- `POST /api/v1/head-pose/calibration/start`: Calibrates the driver's standard forward-looking position (0°) for each seating posture.
-- `GET /api/v1/models`: Checks the loading status of AI model checkpoints.
+- `POST /api/v1/inference/frame`: Tiếp nhận từng frame hình ảnh từ webcam và trả về tọa độ mắt/miệng, EAR, MAR, các góc Head Pose (Pitch, Yaw, Roll), trạng thái phát hiện kính râm (`sunglasses_detected`) và trạng thái hành vi được xử lý bởi DriverStateEngine.
+- `POST /api/v1/head-pose/calibration/start`: Thực hiện hiệu chuẩn tư thế nhìn thẳng tiêu chuẩn (0°) của tài xế theo từng vị trí ngồi.
+- `GET /api/v1/models`: Kiểm tra trạng thái tải các mô hình AI và model checkpoint.
 
 **Authentication & Profile APIs (`/api/v1/auth/...`):**
 
-Handle user registration, login (with SHA-256 password hashing synchronized with AWS DynamoDB), profile updates, and password recovery through Gmail OTP verification.
+Xử lý các chức năng đăng ký, đăng nhập (với mật khẩu được băm bằng SHA-256 và đồng bộ với AWS DynamoDB), cập nhật hồ sơ cá nhân và khôi phục mật khẩu thông qua xác thực OTP Gmail.
 
 **Driver Events Telemetry API (`/events`):**
 
-Records violation events in the local event buffer and synchronizes them directly with AWS API Gateway.
+Ghi nhận các sự kiện vi phạm vào bộ đệm cục bộ và đồng bộ trực tiếp dữ liệu lên AWS API Gateway.
 
 ![FastAPI Swagger UI]({{< relURL "images/03-fastapi-swagger-ui.png" >}})
 
-*Figure 3 – FastAPI Swagger UI at http://127.0.0.1:8000/docs displaying the REST API endpoints of Flow 1.*
+*Hình 3 – Giao diện FastAPI Swagger UI tại http://127.0.0.1:8000/docs hiển thị các REST API endpoint của Flow 1.*
 
-#### 2.4. Real-Time Edge Monitor and Vietnamese Voice Alerts
+#### 2.4. Edge Monitor và hệ thống cảnh báo giọng nói tiếng Việt theo thời gian thực
 
-The FCAJ Edge Monitor is the main control interface of Flow 1. Webcam frames are analyzed in real time at approximately five AI inference cycles per second from a 30 FPS camera stream.
+FCAJ Edge Monitor là giao diện điều khiển chính của Flow 1. Hình ảnh từ webcam được phân tích theo thời gian thực với tốc độ khoảng năm chu kỳ suy luận AI mỗi giây từ luồng camera 30 FPS.
 
-The interface displays four main biometric monitoring components:
+Giao diện hiển thị bốn thành phần giám sát sinh trắc học chính:
 
-**1. Eye Aspect Ratio (EAR)**
+**1. Eye Aspect Ratio (EAR) – Tỷ lệ mở mắt**
 
-Displays the average eye-opening ratio and the individual status of each eye (Left / Right: Open, Half-Open, Closed).
+Hiển thị tỷ lệ mở mắt trung bình và trạng thái riêng biệt của từng mắt (Trái / Phải: Open, Half-Open, Closed).
 
-When both eyes remain closed (EAR < 0.195) for at least 1.4 seconds, the system activates a drowsiness alert. Once the driver opens their eyes again, the audio alert is stopped immediately (0 ms delay).
+Khi cả hai mắt duy trì trạng thái nhắm (EAR < 0.195) trong ít nhất 1.4 giây, hệ thống kích hoạt cảnh báo buồn ngủ. Khi tài xế mở mắt trở lại, âm thanh cảnh báo được dừng ngay lập tức (độ trễ 0 ms).
 
-**2. Mouth Aspect Ratio (MAR)**
+**2. Mouth Aspect Ratio (MAR) – Tỷ lệ mở miệng**
 
-Measures mouth opening using facial lip landmarks.
+Đo mức độ mở miệng thông qua các điểm mốc vùng môi trên khuôn mặt.
 
-When yawning is detected (MAR >= 0.50) for at least 0.70 seconds, the system triggers a drowsiness reminder. A lower-jaw displacement compensation algorithm is also applied to prevent false yawning detection when the driver lowers their head.
+Khi phát hiện hành vi ngáp (MAR >= 0.50) kéo dài ít nhất 0.70 giây, hệ thống kích hoạt cảnh báo nhắc nhở tài xế. Ngoài ra, thuật toán bù chuyển động hàm dưới được áp dụng nhằm hạn chế nhận diện nhầm hành vi ngáp khi tài xế cúi đầu.
 
-**3. Head Pose & Gaze (Pitch, Yaw, Roll)**
+**3. Head Pose & Gaze (Pitch, Yaw, Roll) – Tư thế đầu và hướng nhìn**
 
-Tracks the driver's three-dimensional head orientation.
+Theo dõi hướng xoay đầu ba chiều của tài xế.
 
-To avoid false alerts when the driver normally checks the rear-view mirrors:
+Để hạn chế cảnh báo sai khi tài xế thực hiện thao tác quan sát gương chiếu hậu thông thường, hệ thống áp dụng các ngưỡng sau:
 
-- Horizontal head rotation (|Yaw| >= 19.5°) triggers an alert only when maintained continuously for at least 3.0 seconds.
-- Downward or upward head movement (|Pitch| >= 11.5° while the mouth is closed) uses a more sensitive detection threshold of 0.55 seconds.
+- Xoay đầu theo phương ngang (|Yaw| >= 19.5°) chỉ kích hoạt cảnh báo khi trạng thái được duy trì liên tục ít nhất 3.0 giây.
+- Chuyển động đầu hướng lên hoặc xuống (|Pitch| >= 11.5° khi miệng đóng) sử dụng ngưỡng phát hiện nhạy hơn với thời gian 0.55 giây.
 
-**4. Local Alert Output & Edge Watchdog**
+**4. Local Alert Output & Edge Watchdog – Cảnh báo cục bộ và giám sát thiết bị**
 
-Displays the local Vietnamese voice alert system with three alert categories:
+Hiển thị hệ thống cảnh báo bằng giọng nói tiếng Việt với ba nhóm cảnh báo:
 
-- **Drowsiness / Yawning:** "Cảnh báo! Bạn đang buồn ngủ, hãy tỉnh táo ngay!"
-- **Distraction (Left / Right / Up / Down):** "Bạn đang mất tập trung, vui lòng nhìn thẳng phía trước."
-- **Device Failure / Camera Disconnection:** "Cảnh báo sự cố kết nối thiết bị."
+- **Buồn ngủ / Ngáp:** "Cảnh báo! Bạn đang buồn ngủ, hãy tỉnh táo ngay!"
+- **Mất tập trung (Trái / Phải / Trên / Dưới):** "Bạn đang mất tập trung, vui lòng nhìn thẳng phía trước."
+- **Lỗi thiết bị / Mất kết nối Camera:** "Cảnh báo sự cố kết nối thiết bị."
 
 ![Edge Monitor Dashboard]({{< relURL "images/04-edge-monitor-dashboard.png" >}})
 
-*Figure 4 – FCAJ Edge Monitor displaying the live webcam feed, facial monitoring metrics, driver behavioral states, and local warning notifications.*
+*Hình 4 – Giao diện FCAJ Edge Monitor hiển thị hình ảnh webcam trực tiếp, các chỉ số giám sát khuôn mặt, trạng thái hành vi tài xế và thông báo cảnh báo cục bộ.*
 
-#### 2.5. Local Event Buffer and Offline Synchronization
+#### 2.5. Local Event Buffer và cơ chế đồng bộ khi mất kết nối Internet
 
-One of the important requirements of the Edge application is maintaining monitoring functionality when the Internet connection is unstable or unavailable.
+Một trong những yêu cầu quan trọng của ứng dụng Edge là duy trì khả năng giám sát khi kết nối Internet không ổn định hoặc bị gián đoạn.
 
-To support this requirement, the system maintains a local event buffer stored in:
+Để đáp ứng yêu cầu này, hệ thống duy trì một bộ đệm sự kiện cục bộ được lưu tại:
 
 `data/driver_events.json`
 
-When a violation is detected, the backend records the event metadata locally before attempting to synchronize it with AWS.
+Khi phát hiện hành vi vi phạm, backend ghi nhận metadata của sự kiện vào bộ đệm cục bộ trước khi thực hiện đồng bộ với AWS.
 
-The synchronization process follows these steps:
+Quy trình đồng bộ được thực hiện như sau:
 
-1. The Edge AI detects a driver behavior such as drowsiness, yawning, or distraction.
-2. The backend creates an event record containing relevant metadata and a timestamp.
-3. The event is temporarily stored in the local JSON buffer.
-4. If the Internet is available, the event is forwarded to the AWS API Gateway endpoint.
-5. If synchronization fails, the event remains in the local buffer and is retried automatically when connectivity is restored.
+1. Edge AI phát hiện hành vi của tài xế như buồn ngủ, ngáp hoặc mất tập trung.
+2. Backend tạo bản ghi sự kiện bao gồm metadata liên quan và dấu thời gian.
+3. Sự kiện được lưu tạm thời vào bộ đệm JSON cục bộ.
+4. Nếu có kết nối Internet, sự kiện được gửi đến endpoint của AWS API Gateway.
+5. Nếu quá trình đồng bộ thất bại, sự kiện tiếp tục được giữ trong bộ đệm và tự động thử gửi lại khi kết nối được khôi phục.
 
-This mechanism helps prevent monitoring records from being lost due to temporary network interruptions.
+Cơ chế này giúp hạn chế tình trạng mất dữ liệu giám sát do các sự cố mạng tạm thời.
 
 ![Local Event Buffer]({{< relURL "images/05-local-event-buffer.png" >}})
 
-*Figure 5 – Local JSON event buffer storing pending driver monitoring events for automatic synchronization.*
+*Hình 5 – Bộ đệm sự kiện JSON cục bộ lưu trữ các sự kiện giám sát tài xế đang chờ đồng bộ tự động.*
 
 ---
 
-### 3. Flow 2 – AWS Serverless Cloud Environment
+### 3. Flow 2 – Môi trường AWS Serverless Cloud
 
-Flow 2 is responsible for receiving, processing, storing, and presenting monitoring event data generated by the Edge application.
+Flow 2 chịu trách nhiệm tiếp nhận, xử lý, lưu trữ và cung cấp dữ liệu sự kiện giám sát được tạo ra từ ứng dụng Edge.
 
-The AWS environment uses serverless services to reduce infrastructure management and support the system's monitoring requirements.
+Môi trường AWS sử dụng các dịch vụ Serverless nhằm giảm thiểu công việc quản lý hạ tầng và đáp ứng nhu cầu giám sát của hệ thống.
 
-The main components include:
+Các thành phần chính bao gồm:
 
-- **Amazon API Gateway:** Provides REST API endpoints for communication between the Edge application and AWS.
-- **AWS Lambda:** Processes incoming requests and executes backend business logic.
-- **Amazon DynamoDB:** Stores user information, authentication-related data, and driver monitoring event records.
-- **Amazon S3:** Hosts the static Web Dashboard files.
-- **Amazon CloudFront:** Distributes the Web Dashboard securely and efficiently.
-- **Amazon CloudWatch:** Collects Lambda execution logs and supports troubleshooting.
+- **Amazon API Gateway:** Cung cấp các REST API endpoint để giao tiếp giữa ứng dụng Edge và AWS.
+- **AWS Lambda:** Xử lý các request đầu vào và thực thi logic nghiệp vụ phía backend.
+- **Amazon DynamoDB:** Lưu trữ thông tin người dùng, dữ liệu liên quan đến xác thực và các bản ghi sự kiện giám sát tài xế.
+- **Amazon S3:** Lưu trữ các tệp tĩnh của Web Dashboard.
+- **Amazon CloudFront:** Phân phối nội dung Web Dashboard đến người dùng một cách hiệu quả và an toàn.
+- **Amazon CloudWatch:** Thu thập log thực thi Lambda và hỗ trợ quá trình kiểm tra, xử lý lỗi.
 
-#### 3.1. Amazon DynamoDB – Database Configuration
+#### 3.1. Amazon DynamoDB – Cấu hình cơ sở dữ liệu
 
-Amazon DynamoDB is used as the primary NoSQL database for storing application data.
+Amazon DynamoDB được sử dụng làm cơ sở dữ liệu NoSQL chính để lưu trữ dữ liệu của ứng dụng.
 
-The database supports the following requirements:
+Cơ sở dữ liệu đáp ứng các nhu cầu sau:
 
-- Store user account and profile information.
-- Maintain driver monitoring event records.
-- Support authentication-related data and OTP processing.
-- Allow the backend to retrieve and query monitoring history.
+- Lưu trữ thông tin tài khoản và hồ sơ người dùng.
+- Quản lý các bản ghi sự kiện giám sát tài xế.
+- Hỗ trợ lưu trữ dữ liệu liên quan đến xác thực và xử lý OTP.
+- Cho phép backend truy xuất và truy vấn lịch sử giám sát.
 
-The Edge application sends event metadata instead of raw camera footage. This reduces unnecessary data transfer and supports the system's Privacy-by-Design approach.
+Ứng dụng Edge chỉ gửi metadata của sự kiện thay vì video hoặc hình ảnh camera gốc. Điều này giúp giảm lượng dữ liệu truyền tải không cần thiết và hỗ trợ nguyên tắc Privacy-by-Design của hệ thống.
 
 ![DynamoDB Table Overview]({{< relURL "images/06-dynamodb-table-overview.png" >}})
 
-*Figure 6 – Amazon DynamoDB table overview showing the database resources used by the monitoring application.*
+*Hình 6 – Tổng quan các bảng Amazon DynamoDB được sử dụng để lưu trữ dữ liệu của ứng dụng giám sát.*
 
-#### 3.2. Driver Monitoring Event Records
+#### 3.2. Driver Monitoring Event Records – Lưu trữ sự kiện giám sát
 
-When the Edge application detects a violation, the event metadata is transmitted to AWS through the API Gateway endpoint.
+Khi ứng dụng Edge phát hiện một hành vi vi phạm, metadata của sự kiện sẽ được truyền lên AWS thông qua endpoint của API Gateway.
 
-The backend processes the request and stores the corresponding record in DynamoDB.
+Backend tiếp nhận, xử lý request và lưu bản ghi tương ứng vào DynamoDB.
 
-Typical event information includes:
+Thông tin của một sự kiện thường bao gồm:
 
-- Event identifier.
-- User or driver identifier.
-- Event type, such as drowsiness, yawning, or distraction.
-- Event timestamp.
-- Relevant detection information.
-- Synchronization and processing status, where applicable.
+- Mã định danh sự kiện (Event ID).
+- Mã định danh người dùng hoặc tài xế.
+- Loại sự kiện như buồn ngủ, ngáp hoặc mất tập trung.
+- Thời điểm xảy ra sự kiện.
+- Các thông tin liên quan đến quá trình phát hiện.
+- Trạng thái đồng bộ và xử lý nếu được áp dụng.
 
-These records provide the data source for the Cloud Dashboard, allowing users to review historical monitoring events without accessing the original camera footage.
+Các bản ghi này là nguồn dữ liệu cho Cloud Dashboard, cho phép người dùng xem lại lịch sử giám sát mà không cần truy cập hình ảnh camera gốc.
 
 ![DynamoDB Event Records]({{< relURL "images/07-dynamodb-event-records.png" >}})
 
-*Figure 7 – Driver monitoring event records stored in Amazon DynamoDB.*
+*Hình 7 – Các bản ghi sự kiện giám sát tài xế được lưu trữ trong Amazon DynamoDB.*
 
-#### 3.3. AWS Lambda – Serverless Backend Functions
+#### 3.3. AWS Lambda – Các hàm xử lý Serverless Backend
 
-AWS Lambda provides the serverless execution environment for processing incoming API requests.
+AWS Lambda cung cấp môi trường thực thi Serverless để xử lý các request API đầu vào.
 
-Instead of maintaining a continuously running backend server in the Cloud, Lambda functions are invoked when requests arrive through API Gateway.
+Thay vì duy trì một backend server hoạt động liên tục trên Cloud, các hàm Lambda được kích hoạt khi có request được gửi đến thông qua API Gateway.
 
-The functions are responsible for handling application operations such as:
+Các hàm Lambda đảm nhiệm những nghiệp vụ như:
 
-- Processing incoming driver monitoring events.
-- Reading and writing application data in DynamoDB.
-- Handling user authentication and related requests.
-- Supporting OTP-related processing and synchronization workflows.
+- Tiếp nhận và xử lý các sự kiện giám sát tài xế.
+- Đọc và ghi dữ liệu ứng dụng vào DynamoDB.
+- Xử lý các yêu cầu xác thực người dùng và những nghiệp vụ liên quan.
+- Hỗ trợ các quy trình xử lý OTP và đồng bộ dữ liệu.
 
-This architecture allows the Cloud backend to execute on demand without requiring users to manage server infrastructure.
+Kiến trúc này cho phép backend Cloud thực thi theo yêu cầu mà không cần người dùng tự quản lý máy chủ.
 
 ![AWS Lambda Functions]({{< relURL "images/08-aws-lambda-functions.png" >}})
 
-*Figure 8 – AWS Lambda console showing the serverless functions configured for the application.*
+*Hình 8 – Giao diện AWS Lambda Console hiển thị các hàm Serverless được cấu hình cho ứng dụng.*
 
-#### 3.4. Lambda Execution Role and IAM Permissions
+#### 3.4. Lambda Execution Role và IAM Permissions
 
-Each Lambda function requires an appropriate IAM execution role to access other AWS services.
+Mỗi hàm Lambda cần có một IAM Execution Role phù hợp để truy cập các dịch vụ AWS khác.
 
-The execution role follows the principle of least privilege, granting only the permissions required by the corresponding function.
+Execution Role được cấu hình theo nguyên tắc Least Privilege (đặc quyền tối thiểu), chỉ cấp những quyền cần thiết cho từng chức năng tương ứng.
 
-Depending on the function's responsibilities, permissions may include:
+Tùy theo nhiệm vụ của mỗi Lambda function, các quyền có thể bao gồm:
 
-- Accessing specific DynamoDB tables.
-- Reading or writing required application records.
-- Writing execution logs to Amazon CloudWatch.
-- Accessing other required AWS resources.
+- Truy cập những bảng DynamoDB được chỉ định.
+- Đọc hoặc ghi các bản ghi dữ liệu cần thiết.
+- Ghi log thực thi vào Amazon CloudWatch.
+- Truy cập các tài nguyên AWS khác theo yêu cầu.
 
-Separating execution permissions helps improve the security and manageability of the serverless architecture.
+Việc phân tách quyền thực thi giúp tăng cường bảo mật và khả năng quản lý trong kiến trúc Serverless.
 
 ![Lambda IAM Role]({{< relURL "images/09-lambda-code-iam-role.png" >}})
 
-*Figure 9 – IAM execution role configuration associated with the AWS Lambda functions.*
+*Hình 9 – Cấu hình IAM Execution Role được liên kết với các hàm AWS Lambda.*
 
-#### 3.5. Amazon API Gateway – REST API Routes
+#### 3.5. Amazon API Gateway – Cấu hình REST API Routes
 
-Amazon API Gateway acts as the communication entry point between the Edge application and the AWS Cloud backend.
+Amazon API Gateway đóng vai trò là điểm giao tiếp giữa ứng dụng Edge và backend trên AWS Cloud.
 
-It exposes HTTP endpoints that allow the local FastAPI backend to transmit monitoring events and perform supported application operations.
+Dịch vụ cung cấp các HTTP endpoint cho phép FastAPI backend cục bộ gửi dữ liệu sự kiện giám sát và thực hiện những thao tác được hỗ trợ trên ứng dụng.
 
-The API routes connect incoming requests to their corresponding Lambda integrations.
+Các API route kết nối request đầu vào với Lambda function tương ứng.
 
-The main responsibilities include:
+Các nhiệm vụ chính bao gồm:
 
-- Receiving HTTP requests from the Edge application.
-- Routing requests to the appropriate Lambda functions.
-- Returning processing results to the caller.
-- Providing a centralized API entry point for the Cloud application.
+- Tiếp nhận HTTP request từ ứng dụng Edge.
+- Định tuyến request đến Lambda function phù hợp.
+- Trả về kết quả xử lý cho thành phần gửi request.
+- Cung cấp một điểm truy cập API tập trung cho ứng dụng Cloud.
 
 ![API Gateway Routes]({{< relURL "images/10-api-gateway-routes.png" >}})
 
-*Figure 10 – Amazon API Gateway showing the configured REST API routes and their Lambda integrations.*
+*Hình 10 – Amazon API Gateway hiển thị các REST API route đã cấu hình và các Lambda integration tương ứng.*
 
 #### 3.6. API Gateway CORS Configuration
 
-Cross-Origin Resource Sharing (CORS) is configured to allow the Web Dashboard hosted on a different origin to communicate with the API Gateway endpoints.
+Cross-Origin Resource Sharing (CORS) được cấu hình nhằm cho phép Web Dashboard được lưu trữ trên một origin khác có thể giao tiếp với các endpoint của API Gateway.
 
-The configuration defines the permitted origins, HTTP methods, and request headers required by the frontend application.
+Cấu hình xác định các origin được phép truy cập, HTTP method và request header cần thiết cho hoạt động của frontend.
 
-Proper CORS configuration helps the browser authorize legitimate cross-origin requests while preventing unnecessary access from unapproved origins.
+Việc cấu hình CORS phù hợp giúp trình duyệt cho phép các request cross-origin hợp lệ, đồng thời hạn chế những truy cập không được cho phép.
 
 ![API Gateway CORS]({{< relURL "images/11-api-gateway-cors.png" >}})
 
-*Figure 11 – API Gateway CORS configuration for communication between the Web Dashboard and backend APIs.*
+*Hình 11 – Cấu hình CORS trên API Gateway để hỗ trợ giao tiếp giữa Web Dashboard và các backend API.*
 
 #### 3.7. Amazon S3 – Static Website Hosting
 
-Amazon S3 is used to store the static frontend build of the Cloud Web Dashboard.
+Amazon S3 được sử dụng để lưu trữ các tệp frontend tĩnh của Cloud Web Dashboard.
 
-After the React + Vite application is built, its generated HTML, CSS, JavaScript, and supporting assets are uploaded to the S3 bucket.
+Sau khi ứng dụng React + Vite được build, các tệp HTML, CSS, JavaScript và tài nguyên liên quan sẽ được tải lên S3 bucket.
 
-The bucket acts as the origin for the static website content delivered to users through the Cloud distribution layer.
+Bucket đóng vai trò là nơi lưu trữ nội dung website tĩnh để phân phối đến người dùng thông qua lớp dịch vụ Cloud distribution.
 
-This approach separates the frontend hosting environment from the backend API processing infrastructure.
+Phương pháp này giúp tách biệt môi trường hosting frontend khỏi hạ tầng xử lý API backend.
 
 ![S3 Static Hosting]({{< relURL "images/12-s3-static-hosting.png" >}})
 
-*Figure 12 – Amazon S3 bucket configured to store the static frontend files of the monitoring Web Dashboard.*
+*Hình 12 – Amazon S3 bucket được cấu hình để lưu trữ các tệp frontend tĩnh của Web Dashboard giám sát.*
 
-#### 3.8. Amazon CloudFront – Web Dashboard Distribution
+#### 3.8. Amazon CloudFront – Phân phối Web Dashboard
 
-Amazon CloudFront is configured to distribute the static Web Dashboard content stored in Amazon S3.
+Amazon CloudFront được cấu hình để phân phối nội dung Web Dashboard tĩnh được lưu trữ trên Amazon S3.
 
-CloudFront provides a distribution endpoint that users can access through their web browsers.
+CloudFront cung cấp một distribution endpoint để người dùng truy cập ứng dụng thông qua trình duyệt web.
 
-The main benefits include:
+Các lợi ích chính bao gồm:
 
-- Delivering static frontend assets through CloudFront edge locations.
-- Reducing direct exposure of the S3 website origin.
-- Improving content delivery performance.
-- Providing HTTPS access to the Web Dashboard.
+- Phân phối tài nguyên frontend thông qua các CloudFront Edge Location.
+- Hạn chế việc truy cập trực tiếp vào S3 website origin.
+- Cải thiện hiệu suất phân phối nội dung.
+- Hỗ trợ truy cập Web Dashboard thông qua HTTPS.
 
-The Cloud Dashboard allows users to access monitoring information and review historical driver events through a centralized interface.
+Cloud Dashboard cho phép người dùng truy cập thông tin giám sát và xem lại lịch sử sự kiện của tài xế thông qua một giao diện tập trung.
 
 ![CloudFront Distribution]({{< relURL "images/13-cloudfront-distribution.png" >}})
 
-*Figure 13 – Amazon CloudFront distribution configured for delivering the Cloud Web Dashboard.*
+*Hình 13 – Amazon CloudFront Distribution được cấu hình để phân phối Cloud Web Dashboard.*
 
-#### 3.9. Amazon CloudWatch – Monitoring and Troubleshooting
+#### 3.9. Amazon CloudWatch – Giám sát và xử lý sự cố
 
-Amazon CloudWatch is used to monitor the execution of AWS Lambda functions and collect application logs.
+Amazon CloudWatch được sử dụng để giám sát quá trình thực thi các hàm AWS Lambda và thu thập application log.
 
-The logs help developers investigate backend processing issues and verify whether incoming API requests are handled successfully.
+Các log giúp nhà phát triển kiểm tra những vấn đề trong quá trình xử lý backend và xác minh các API request có được thực thi thành công hay không.
 
-The monitoring process supports:
+Quá trình giám sát hỗ trợ:
 
-- Inspecting Lambda execution logs.
-- Identifying runtime exceptions and processing errors.
-- Checking request handling and synchronization behavior.
-- Troubleshooting issues between API Gateway, Lambda, and DynamoDB.
+- Kiểm tra log thực thi của Lambda.
+- Phát hiện các ngoại lệ trong runtime và lỗi xử lý.
+- Kiểm tra quá trình tiếp nhận request và đồng bộ dữ liệu.
+- Xử lý sự cố phát sinh giữa API Gateway, Lambda và DynamoDB.
 
-CloudWatch provides operational visibility into the AWS environment and helps maintain the reliability of the serverless backend.
+CloudWatch cung cấp khả năng quan sát hoạt động của môi trường AWS và hỗ trợ duy trì độ tin cậy của backend Serverless.
 
 ![CloudWatch Logs]({{< relURL "images/14-cloudwatch-logs.png" >}})
 
-*Figure 14 – Amazon CloudWatch Logs displaying execution records from the AWS Lambda functions.*
+*Hình 14 – Amazon CloudWatch Logs hiển thị các bản ghi thực thi từ những hàm AWS Lambda.*
 
 ---
 
-### 4. Overall System Workflow
+### 4. Quy trình hoạt động tổng thể của hệ thống
 
-The system combines local AI inference with AWS serverless services to provide real-time driver monitoring and centralized event management.
+Hệ thống kết hợp xử lý AI cục bộ với các dịch vụ AWS Serverless nhằm cung cấp khả năng giám sát tài xế theo thời gian thực và quản lý sự kiện tập trung.
 
-**Local Edge Processing:**
+**Quy trình xử lý tại Local Edge:**
 
-1. The laptop webcam captures the driver's face.
-2. MediaPipe extracts facial landmarks.
-3. The computer vision algorithms calculate EAR, MAR, and Head Pose.
-4. The DriverStateEngine evaluates the driver's behavioral state.
-5. Vietnamese voice alerts are played locally when a violation is detected.
-6. Event metadata is stored locally and queued for synchronization.
+1. Webcam trên laptop ghi nhận hình ảnh khuôn mặt tài xế.
+2. MediaPipe trích xuất các điểm mốc khuôn mặt.
+3. Các thuật toán thị giác máy tính tính toán EAR, MAR và Head Pose.
+4. DriverStateEngine đánh giá trạng thái hành vi của tài xế.
+5. Hệ thống phát cảnh báo bằng giọng nói tiếng Việt trực tiếp khi phát hiện hành vi vi phạm.
+6. Metadata của sự kiện được lưu trữ cục bộ và đưa vào hàng đợi chờ đồng bộ.
 
-**AWS Cloud Processing:**
+**Quy trình xử lý trên AWS Cloud:**
 
-1. The Edge backend sends pending event metadata to API Gateway.
-2. API Gateway forwards the request to the corresponding Lambda function.
-3. Lambda validates and processes the incoming data.
-4. The processed records are stored in DynamoDB.
-5. The Web Dashboard retrieves the required monitoring information through the backend APIs.
-6. Amazon S3 and CloudFront deliver the frontend interface to users.
-7. CloudWatch collects execution logs for monitoring and troubleshooting.
+1. Edge backend gửi metadata của các sự kiện đang chờ đến API Gateway.
+2. API Gateway chuyển request đến Lambda function tương ứng.
+3. Lambda kiểm tra và xử lý dữ liệu đầu vào.
+4. Các bản ghi đã xử lý được lưu trữ trong DynamoDB.
+5. Web Dashboard truy xuất thông tin giám sát cần thiết thông qua backend API.
+6. Amazon S3 và CloudFront phân phối giao diện frontend đến người dùng.
+7. CloudWatch thu thập execution log phục vụ giám sát và xử lý sự cố.
 
-By separating real-time AI processing from Cloud data management, the architecture maintains local monitoring capabilities while providing centralized storage and remote access to historical events.
+Bằng cách tách biệt quá trình xử lý AI thời gian thực với hoạt động quản lý dữ liệu trên Cloud, kiến trúc giúp duy trì khả năng giám sát cục bộ, đồng thời cung cấp khả năng lưu trữ tập trung và truy cập từ xa vào lịch sử sự kiện.
 
 ---
 
-### 5. Prerequisites and Requirements
+### 5. Các điều kiện và yêu cầu cần chuẩn bị
 
-Before running the project, the following resources and configurations should be prepared:
+Trước khi triển khai dự án, cần chuẩn bị các tài nguyên và cấu hình sau:
 
-**Local Edge Environment:**
+**Môi trường Local Edge:**
 
-- Windows laptop or compatible computer.
-- Webcam or built-in laptop camera.
-- Python environment compatible with the project dependencies.
-- Node.js and npm for the React + Vite frontend.
-- Required AI model files, including MediaPipe Face Landmarker and MobileNetV3-Small.
-- Internet connection for initial setup and AWS synchronization.
-- Gmail SMTP configuration for OTP delivery.
+- Laptop Windows hoặc máy tính tương thích.
+- Webcam hoặc camera tích hợp trên laptop.
+- Môi trường Python tương thích với các thư viện của dự án.
+- Node.js và npm để chạy frontend React + Vite.
+- Các tệp mô hình AI cần thiết, bao gồm MediaPipe Face Landmarker và MobileNetV3-Small.
+- Kết nối Internet để cài đặt ban đầu và đồng bộ dữ liệu với AWS.
+- Cấu hình Gmail SMTP để gửi mã xác thực OTP.
 
-**AWS Cloud Environment:**
+**Môi trường AWS Cloud:**
 
-- An active AWS account.
-- Amazon DynamoDB tables configured for application data.
-- AWS Lambda functions and their IAM execution roles.
-- Amazon API Gateway REST API and required routes.
-- Appropriate API Gateway CORS settings.
-- Amazon S3 bucket for static frontend hosting.
-- Amazon CloudFront distribution.
-- Amazon CloudWatch log groups for Lambda monitoring.
+- Tài khoản AWS đang hoạt động.
+- Các bảng Amazon DynamoDB phục vụ lưu trữ dữ liệu ứng dụng.
+- AWS Lambda functions và IAM Execution Role tương ứng.
+- Amazon API Gateway REST API và các route cần thiết.
+- Cấu hình CORS phù hợp cho API Gateway.
+- Amazon S3 bucket để hosting frontend tĩnh.
+- Amazon CloudFront Distribution.
+- Amazon CloudWatch Log Group để giám sát Lambda.
 
-**Security Considerations:**
+**Các lưu ý về bảo mật:**
 
-- Configure IAM permissions according to the principle of least privilege.
-- Protect AWS credentials and SMTP configuration.
-- Avoid committing sensitive credentials or environment files to GitHub.
-- Use HTTPS for public-facing Cloud services.
-- Transmit event metadata instead of continuous camera footage.
+- Cấu hình IAM permissions theo nguyên tắc Least Privilege.
+- Bảo vệ AWS credentials và thông tin cấu hình SMTP.
+- Không đưa thông tin đăng nhập hoặc các tệp môi trường chứa dữ liệu nhạy cảm lên GitHub.
+- Sử dụng HTTPS cho các dịch vụ Cloud được truy cập công khai.
+- Chỉ truyền metadata sự kiện thay vì liên tục tải video camera lên Cloud.
 
-Once these prerequisites are configured, the Edge application and AWS Cloud environment are ready for the subsequent deployment and system testing stages.
+Sau khi hoàn tất các điều kiện trên, ứng dụng Edge và môi trường AWS Cloud đã sẵn sàng cho các giai đoạn triển khai và kiểm thử hệ thống tiếp theo.
