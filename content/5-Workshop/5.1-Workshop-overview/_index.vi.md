@@ -20,7 +20,9 @@ Việc tách biệt hai luồng giúp giảm độ trễ cảnh báo, bảo vệ
 ## 1. Sơ đồ kiến trúc tổng thể (System Architecture)
 
 <div style="text-align: center; margin: 20px 0;">
-  <img src="/NguyenMinhPhuong_Workshop/images/5-workshop/5.1-workshop-overview/fcaj-architecture-diagram.jpg" alt="FCAJ Driver Drowsiness and Distraction Detection System Architecture" style="width: 100%; max-width: 1200px; border-radius: 8px;">
+  <img src="/NguyenMinhPhuong_Workshop/images/fcaj-architecture-diagram.jpg"
+       alt="FCAJ Driver Drowsiness and Distraction Detection System Architecture"
+       style="width: 100%; max-width: 1200px; border-radius: 8px;">
   <p><em>Figure 1 - Overall Hybrid Edge-Cloud Architecture of the Driver Drowsiness & Distraction Detection System.</em></p>
 </div>
 
