@@ -161,6 +161,13 @@ The image below illustrates an AWS CI/CD Pipeline architecture integrated with D
   <p><em>Figure 1 - AWS CI/CD Pipeline integrated with DevSecOps for security checks before Production deployment</em></p>
 </div>
 
+<div style="text-align: center; margin: 20px 0;">
+  <img src="/NguyenMinhPhuong_Workshop/images/evidenblog1.png"
+       alt="Blog 1 Evidence"
+       style="width: 90%; max-width: 850px; border-radius: 8px;">
+  <p><em>Figure 2 - Evidence of Blog 1 publication</em></p>
+</div>
+
 ### References
 
 1. AWS CodePipeline: https://docs.aws.amazon.com/codepipeline/
