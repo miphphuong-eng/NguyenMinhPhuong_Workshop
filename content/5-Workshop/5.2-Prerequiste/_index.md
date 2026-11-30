@@ -5,7 +5,7 @@ weight: 2
 chapter: false
 pre: "<b> 5.2. </b>"
 ---
-Before deploying and testing the **FCAJ – Driver Drowsiness & Distraction Detection System**, we must prepare the development environment for both **Flow 1 (Local Edge AI)** and **Flow 2 (AWS Serverless Cloud)**. This includes verifying local runtime tools, cloning the repository, inspecting the pretrained AI model checkpoints, installing software dependencies, and configuring our AWS account in the **Asia Pacific (Singapore) – `ap-southeast-1`** region.
+Before deploying and testing the **FCAJ – Driver Drowsiness & Distraction Detection System**, we must prepare the development environment for both **Flow 1 (Local Edge AI)** and **Flow 2 (AWS Serverless Cloud)**. This includes verifying local runtime tools, cloning the repository, inspecting the pretrained AI model checkpoints, installing software dependencies, and preparing our AWS account in the **Asia Pacific (Singapore) – `ap-southeast-1`** region.
 
 ---
 
@@ -57,7 +57,7 @@ ls -la
 
 The workspace contains six core directories and automated launcher scripts:
 
-- **`backend/`**: FastAPI server, `DriverStateEngine` temporal rule engine, Gmail SMTP OTP recovery service, and AWS DynamoDB synchronization bridge.
+- **`backend/`**: FastAPI server, `DriverStateEngine` temporal rule engine, and AWS DynamoDB synchronization bridge.
 - **`models/`**: Pretrained weights for **MediaPipe Face Landmarker** and **MobileNetV3-Small**.
 - **`src/`**: Spatial feature extraction modules (**EAR**, **MAR**, **3D Head Pose**, and `EyeROIPreprocessorV2`).
 - **`data/`**: Neutral head-pose calibration (`calibration/head_pose.json`), user accounts (`users.json`), CSV session logs (`features/`), and the local offline event buffer (`driver_events.json`).
@@ -86,7 +86,7 @@ dir /s "C:\Users\MINH PHUONG\FCAJ_HANDOVER_final\models"
 
 ---
 
-## 4. Installing Python & Node.js Dependencies and Configuring `.env`
+## 4. Installing Python & Node.js Dependencies
 
 ### 4.1. Installing Backend and Frontend Packages
 
@@ -107,30 +107,21 @@ npm install
   <p><em>Figure 4 - Required Python AI libraries (FastAPI, PyTorch, MediaPipe, OpenCV, Uvicorn) configured for the local Edge environment.</em></p>
 </div>
 
-### 4.2. Environment Variables (`.env`)
+### 4.2. Verifying the Installation
 
-**1. Backend `.env` (Root Folder)**
+After installing the dependencies, verify that the Python packages and frontend dependencies are available:
 
-Configure Gmail SMTP credentials for 6-digit OTP password recovery:
-
-```env
-SMTP_HOST=smtp.gmail.com
-SMTP_PORT=587
-SMTP_USER=your_email@gmail.com
-SMTP_PASSWORD=your_16_digit_app_password
+```bash
+pip list
 ```
 
-**2. Frontend `fcaj-driver-monitoring/.env`**
+From the frontend directory, check the installed npm packages:
 
-Connects the web client to the AWS API Gateway endpoint in Singapore (`ap-southeast-1`):
-
-```env
-VITE_API_BASE_URL=https://o0ffwvi2v5.execute-api.ap-southeast-1.amazonaws.com
-VITE_DEFAULT_DRIVER_ID=driver-01
-VITE_AWS_REGION=ap-southeast-1
+```bash
+npm list --depth=0
 ```
 
-**Important:** Replace the example Gmail credentials with your own App Password. Keep real credentials in local `.env` files and never upload them to a public GitHub repository.
+If the commands complete without errors, the main Python backend and React frontend dependencies are ready for the next deployment steps.
 
 ---
 
@@ -146,6 +137,6 @@ For **Flow 2 – AWS Serverless Cloud**, sign in to the **[AWS Management Consol
 ### Summary of AWS Services & Security Readiness
 
 - **Six AWS Services to Provision in Flow 2:** **Amazon DynamoDB**, **AWS Lambda** (with **AWS IAM** Execution Roles), **Amazon API Gateway**, **Amazon S3**, **Amazon CloudFront**, and **Amazon CloudWatch**.
-- **Security Best Practices:** Apply **Least Privilege** IAM roles, enforce **HTTPS** via CloudFront for browser camera/audio permissions, protect `.env` secrets from public commits, and transmit **JSON metadata only** (approximately 220 bytes/event) to preserve driver privacy.
+- **Security Best Practices:** Apply **Least Privilege** IAM roles, enforce **HTTPS** via CloudFront for browser camera/audio permissions, and transmit **JSON metadata only** (approximately 220 bytes/event) to preserve driver privacy.
 
 With all local and cloud prerequisites verified, we are ready to proceed to **Section 5.3** to launch and test **Flow 1 – Local Edge AI**.
