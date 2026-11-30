@@ -15,7 +15,6 @@ Sau khi đã hoàn tất triển khai, kiểm thử và nghiệm thu báo cáo d
 Nếu báo cáo thực tập của bạn vẫn đang trong thời gian chấm điểm hoặc thuyết trình bảo vệ, **KHÔNG thực hiện bước xóa này** để giảng viên và hội đồng có thể truy cập trực tiếp đường dẫn Demo Live tại:
 
 - **CloudFront:** https://di8pw2yp8likv.cloudfront.net
-- **API Gateway:** https://o0ffwvi2v5.execute-api.ap-southeast-1.amazonaws.com
 
 Ngoài ra, vì các dịch vụ AWS trong dự án sử dụng mô hình **Serverless On-Demand / Free Tier**, chi phí khi không có lượt truy cập có thể rất thấp. Tuy nhiên, vẫn có thể phát sinh chi phí từ tài nguyên lưu trữ, log, request hoặc các cấu hình đang hoạt động.
 {{% /notice %}}
