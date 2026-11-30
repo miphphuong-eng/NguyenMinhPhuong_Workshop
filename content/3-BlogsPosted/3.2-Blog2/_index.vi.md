@@ -124,6 +124,13 @@ Amazon S3 cung cấp nhiều lớp lưu trữ khác nhau để người dùng l�
   <p><em>Hình 2 - Tổng quan tám lớp lưu trữ Amazon S3 và các trường hợp sử dụng phổ biến.</em></p>
 </div>
 
+<div style="text-align: center; margin: 20px 0;">
+  <img src="/NguyenMinhPhuong_Workshop/images/evidenblog22.png"
+       alt="Bằng chứng đăng tải Blog 2"
+       style="width: 90%; max-width: 850px; border-radius: 8px;">
+  <p><em>Hình 2 - Bằng chứng đăng tải Blog 2</em></p>
+</div>
+
 Một số lưu ý quan trọng khi lựa chọn Storage Class:
 
 - S3 Standard phù hợp với dữ liệu được truy cập thường xuyên.
