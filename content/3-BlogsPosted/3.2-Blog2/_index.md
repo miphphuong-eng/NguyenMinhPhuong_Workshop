@@ -124,6 +124,13 @@ Amazon S3 provides multiple Storage Classes that users can select based on their
   <p><em>Figure 2 - Overview of the eight Amazon S3 Storage Classes and their common use cases.</em></p>
 </div>
 
+<div style="text-align: center; margin: 20px 0;">
+  <img src="/NguyenMinhPhuong_Workshop/images/evidenblog22.png"
+       alt="Blog 2 Evidence"
+       style="width: 90%; max-width: 850px; border-radius: 8px;">
+  <p><em>Figure 2 - Evidence of Blog 2 publication</em></p>
+</div>
+
 Some important considerations when selecting a Storage Class:
 
 - S3 Standard is suitable for frequently accessed data.
