@@ -5,9 +5,6 @@ weight: 1
 chapter: false
 pre: "<b> 5.4.1. </b>"
 ---
-
-# 5.4.1. AWS SERVICE 1: AMAZON DYNAMODB – CREATE `DriverMonitoringEvents` TABLE
-
 In the **FCAJ (Driver Drowsiness Monitoring System)**, Amazon DynamoDB serves as the cloud-based event persistence layer (Cloud Persistence Layer).
 
 After the Local Edge AI system detects abnormal driving behaviors such as drowsiness, yawning, or driver distraction, the corresponding events are transmitted to the Cloud for storage and historical monitoring.
