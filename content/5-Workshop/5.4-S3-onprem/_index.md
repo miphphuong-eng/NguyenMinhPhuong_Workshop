@@ -1,300 +1,135 @@
 ---
-title: "Amazon S3 & CloudFront - Static Web Hosting and HTTPS Distribution"
+title: "Flow 2 - Deploying 6 AWS Cloud Services"
 date: 2026-11-29
 weight: 4
 chapter: false
-pre: "<b> 5.4.4. </b>"
+pre: "<b> 5.4. </b>"
 ---
+## 1. AWS Cloud Architecture Overview
 
-This is the final component of **Flow 2 (AWS Serverless Cloud)**, responsible for deploying the **React 19 + Vite** monitoring dashboard to the Cloud environment.
+After **Flow 1 (Local Edge AI)** completes webcam analysis, the system can detect behaviors such as drowsiness, yawning, head turning, and distraction, then immediately issue Vietnamese voice alerts on the local computer. These events are packaged into lightweight JSON records and synchronized with AWS Cloud.
 
-In this step, two AWS services are combined:
+An important design principle of this project is that **webcam images and raw video are never uploaded to the Cloud**. All image processing and facial analysis take place locally at the Edge. AWS only receives the necessary event metadata, such as driver ID, alert type, timestamp, synchronization status, and relevant detection metrics.
 
-- **AWS Service 5 – Amazon S3:** Stores the compiled production static assets generated in the `dist/` directory.
-- **AWS Service 6 – Amazon CloudFront:** Distributes the application through a global CDN and provides HTTPS connectivity.
+Flow 2 is deployed in the **Asia Pacific (Singapore) – `ap-southeast-1`** region. The architecture follows an **Event-Driven Serverless** model and combines six core AWS services to receive, process, store, monitor, and distribute the application.
 
-Combining Amazon S3 and Amazon CloudFront allows FCAJ to deploy its monitoring interface without maintaining a dedicated Web server, while providing secure browser access.
+The architecture aims to provide:
 
-> **Why is HTTPS through CloudFront necessary?**
->
-> Modern browsers such as Google Chrome and Microsoft Edge only allow webcam access through `navigator.mediaDevices.getUserMedia()` in secure contexts, such as HTTPS or `localhost`. Therefore, delivering the application through Amazon CloudFront with HTTPS allows the browser to grant camera access for real-time driver monitoring. HTTPS also helps protect data during transmission and enables Web features that require a secure context.
+- **Scalability:** Automatically handles increases in event volume and application traffic.
+- **Availability:** Uses managed AWS services to reduce infrastructure maintenance.
+- **Security:** Applies IAM access controls and HTTPS/TLS to protect data in transit.
+- **Cost Optimization:** Uses pay-as-you-go services based on actual consumption.
+- **Privacy by Design:** Synchronizes event metadata only, without uploading webcam frames or video.
 
----
+## 2. Six AWS Services Used in the Project
 
-## 1. Build the Frontend Production Bundle (`React 19 + Vite`)
+| No. | AWS Service | Actual Deployment Resource | Role in the FCAJ Architecture |
+|---|---|---|---|
+| **1** | **Amazon DynamoDB** | `DriverMonitoringEvents` table | Stores driver monitoring event history using `driver_id` as the Partition Key and `timestamp` as the Sort Key. |
+| **2** | **AWS Lambda + IAM** | `DriverEventWriter` and `DriverEventReader` (Python 3.12) | Handles serverless business logic, including input validation, event creation, and event history queries. IAM Execution Roles grant the required permissions to Lambda. |
+| **3** | **Amazon API Gateway** | `fcaj-driver-monitoring-api` HTTP API (`o0ffwvi2v5`) | Provides HTTPS endpoints such as `POST /events` and `GET /events`, connecting the Edge/Web application to Lambda. |
+| **4** | **Amazon CloudWatch** | Lambda Log Groups and CloudWatch Alarms | Collects execution logs and monitors invocations, latency, Lambda errors, and API operational metrics. |
+| **5** | **Amazon S3** | `fcaj-driver-monitoring-phuong2026` bucket | Stores the static production build of the React application (`dist/`) and required frontend assets. |
+| **6** | **Amazon CloudFront** | Distribution `E1KN2MX5SSCDN2` – `di8pw2yp8likv.cloudfront.net` | Distributes the frontend through a CDN and provides HTTPS for browser features such as Webcam and Web Audio. |
 
-Before uploading the application to Amazon S3, verify the production environment configuration to ensure that the React frontend connects to the Amazon API Gateway deployed in Section `5.4.3`.
+In addition to these six services, **AWS IAM** is used throughout the architecture to manage identities and access permissions. Although IAM is not a separate data-processing component in the workflow, it is essential for securing AWS resources.
 
-Open the `.env.production` file inside the `fcaj-driver-monitoring` directory and configure:
+## 3. Overall Data Flow Between Edge and AWS Cloud
 
-```env
-VITE_AWS_API_BASE_URL=https://o0ffwvi2v5.execute-api.ap-southeast-1.amazonaws.com
-VITE_LOCAL_API_BASE_URL=http://127.0.0.1:8000
-```
+Data is transmitted from the driver's computer to AWS through the following sequence:
 
-Where:
+1. **Local Edge AI:** The webcam captures images, and AI models process them locally. When abnormal behavior is detected, the system immediately plays an audio alert at the Edge.
+2. **Event Generation:** The system creates a JSON event record containing relevant metadata, without including raw images or video.
+3. **API Gateway:** The application sends the event to the `POST /events` endpoint through an HTTPS connection.
+4. **AWS Lambda:** API Gateway forwards the request to `DriverEventWriter`. Lambda validates the input and writes the event to DynamoDB.
+5. **Amazon DynamoDB:** Events are stored for future monitoring history queries. When users need to view historical data, the application calls `GET /events`, which is handled by `DriverEventReader`.
+6. **CloudWatch:** Logs and operational metrics are collected to support troubleshooting, performance monitoring, and incident detection.
+7. **S3 and CloudFront:** The built React application is uploaded to S3, while CloudFront distributes the frontend to users over HTTPS.
 
-- `VITE_AWS_API_BASE_URL`: The API Gateway endpoint used when the application runs in the Cloud environment.
-- `VITE_LOCAL_API_BASE_URL`: The local Backend address used during development.
+## 4. AWS Deployment Sequence
 
-### Build the Application
+To minimize resource dependency issues, the project follows a **Bottom-Up deployment approach**, starting with data storage, followed by business logic, API communication, monitoring, and finally frontend distribution.
 
-**Step 1: Open a Terminal**
+### 4.1. Amazon DynamoDB – Creating the Event Storage Table
 
-Open a terminal in the `fcaj-driver-monitoring` project directory.
+**[5.4.1. Amazon DynamoDB – Creating the `DriverMonitoringEvents` Table](5.4.1-create-iam-role/)**
 
-**Step 2: Run the Build Command**
+First, create the `DriverMonitoringEvents` table in Amazon DynamoDB in the `ap-southeast-1` region.
 
-```bash
-cd "C:\Users\MINH PHUONG\fcaj-driver-monitoring"
-npm run build
-```
+The table uses a composite primary key design:
 
-**Step 3: Verify the `dist/` Directory**
+- **Partition Key:** `driver_id` – identifies each driver's records.
+- **Sort Key:** `timestamp` – identifies when an event occurred and supports chronological history queries.
+- **Capacity Mode:** On-Demand – automatically adjusts to read and write demand without requiring predefined capacity.
 
-After `npm run build` completes successfully, Vite generates a `dist/` directory containing optimized production assets.
+After creating the table, insert sample records and verify that the data can be retrieved. This is the central storage layer used by the Lambda functions in the following stages.
 
-The directory includes:
+### 4.2. AWS Lambda and IAM – Building the Business Logic Layer
 
-| Component | Description |
-|---|---|
-| `index.html` | The main HTML file and entry point of the Single Page Application (SPA) |
-| `assets/` | Contains minified JavaScript and CSS bundles optimized for production |
-| `audio/` | Contains Vietnamese voice alert audio files in MP3 format |
+**[5.4.2. AWS Lambda & IAM – Creating `DriverEventWriter` and `DriverEventReader`](5.4.2-create-s3-gateway-endpoint/)**
 
-The FCAJ application uses the following audio files:
+After DynamoDB is ready, deploy two AWS Lambda functions using **Python 3.12** and the `boto3` library:
 
-- `alert_drowsy_vi.mp3`
-- `alert_distracted_vi.mp3`
-- `alert_hardware_vi.mp3`
-- `alert_test_vi.mp3`
+- **`DriverEventWriter`:** Receives data from API Gateway, validates required fields, and writes events to DynamoDB.
+- **`DriverEventReader`:** Queries event history by driver and supports filtering and pagination when required.
 
-Some audio assets may be embedded as **Base64 Data URLs** in the JavaScript bundle to reduce separate audio file requests. The MP3 files in the `audio/` directory should still be retained if the application references them directly.
+Next, configure an **IAM Execution Role** for the Lambda functions. Each role should receive only the permissions necessary to access the DynamoDB table and write logs to CloudWatch, following the **Least Privilege** principle.
 
-After verifying the contents of `dist/`, the production assets are ready to be uploaded to Amazon S3.
+After deployment, test each function with sample JSON payloads to verify that event creation and retrieval work correctly.
 
----
+### 4.3. Amazon API Gateway and CloudWatch – API Integration and Monitoring
 
-## 2. AWS Service 5: Amazon S3 – Host Static Web Assets
+**[5.4.3. Amazon API Gateway & CloudWatch – Configuring HTTP API, CORS, and Alarms](5.4.3-test-endpoint/)**
 
-Amazon S3 serves as the storage layer for FCAJ static web assets. The bucket created for this deployment is:
+Next, use Amazon API Gateway to create an HTTP API named `fcaj-driver-monitoring-api`. It acts as the communication entry point between the frontend application and the Lambda processing layer.
 
-`fcaj-driver-monitoring-phuong2026`
+The main API endpoints are:
 
-Production files such as `index.html`, JavaScript, CSS, and audio assets are stored in this bucket so that CloudFront can retrieve and distribute them to users.
-
-### Steps to Create the S3 Bucket
-
-**Step 1: Access Amazon S3**
-
-- Sign in to the **AWS Management Console**.
-- Select the Region `Asia Pacific (Singapore) – ap-southeast-1`.
-- Search for and open **Amazon S3**.
-- Click **Create bucket**.
-
-**Step 2: Configure the Bucket**
-
-Set the following parameters:
-
-| Configuration | Value |
-|---|---|
-| Bucket name | `fcaj-driver-monitoring-phuong2026` |
-| AWS Region | `Asia Pacific (Singapore) ap-southeast-1` |
-| Object Ownership | `ACLs disabled (recommended)` |
-| Default encryption | `Server-side encryption with Amazon S3 managed keys (SSE-S3)` |
-
-For a bucket accessed through CloudFront Origin Access Control (OAC), keep **Block Public Access** enabled to prevent direct public access to S3 objects.
-
-**Step 3: Upload Production Files**
-
-After creating the bucket:
-
-1. Open the `fcaj-driver-monitoring-phuong2026` bucket.
-2. Navigate to the **Objects** tab.
-3. Click **Upload**.
-4. Upload all contents inside the `dist/` directory to the bucket root.
-5. Verify the uploaded objects.
-
-The S3 object structure should look like this:
-
-```text
-fcaj-driver-monitoring-phuong2026/
-├── index.html
-├── assets/
-│   ├── index-xxxxx.js
-│   └── index-xxxxx.css
-└── audio/
-    ├── alert_drowsy_vi.mp3
-    ├── alert_distracted_vi.mp3
-    ├── alert_hardware_vi.mp3
-    └── alert_test_vi.mp3
-```
-
-*Note: Filenames inside the `assets/` directory may change between builds because Vite generates hashed filenames for production assets.*
-
-### Upload Using AWS CLI
-
-In addition to the AWS Console, AWS CLI can synchronize the `dist/` directory with S3:
-
-```bash
-aws s3 sync dist/ s3://fcaj-driver-monitoring-phuong2026 --delete --region ap-southeast-1
-```
-
-Where:
-
-- `dist/`: The directory containing the production bundle.
-- `s3://fcaj-driver-monitoring-phuong2026`: The destination bucket.
-- `--delete`: Removes objects from S3 that no longer exist in the source directory.
-- `--region ap-southeast-1`: Specifies the AWS Region.
-
-<div style="text-align: center; margin: 20px 0;">
-  <img src="/NguyenMinhPhuong_Workshop/images/12-s3-static-hosting.png" alt="Production web assets stored in Amazon S3 bucket fcaj-driver-monitoring-phuong2026" style="width: 92%; max-width: 1020px; border-radius: 8px;">
-  <p><em>Figure 11. Production web assets, including index.html and the assets directory, stored in the Amazon S3 bucket fcaj-driver-monitoring-phuong2026 in the ap-southeast-1 Region.</em></p>
-</div>
-
----
-
-## 3. AWS Service 6: Amazon CloudFront – Global HTTPS CDN Distribution (`E1KN2MX5SSCDN2`)
-
-After uploading the production assets to Amazon S3, the next step is to configure an **Amazon CloudFront Distribution** to deliver the application over HTTPS.
-
-CloudFront operates as a Content Delivery Network (CDN), distributing content through Edge Locations closer to users. This reduces access latency and improves frontend loading performance.
-
-### Steps to Create a CloudFront Distribution
-
-**Step 1: Create a Distribution**
-
-- Open **Amazon CloudFront** in the AWS Management Console.
-- Click **Create distribution**.
-
-**Step 2: Configure the Origin**
-
-Under **Origin**, configure:
-
-| Configuration | Value |
-|---|---|
-| Origin domain | `fcaj-driver-monitoring-phuong2026.s3.ap-southeast-1.amazonaws.com` |
-| Origin access | Origin Access Control (OAC) |
-
-Use **Origin Access Control (OAC)** to allow CloudFront to securely access S3 objects without enabling public access to the bucket.
-
-After creating the Distribution, ensure that the S3 bucket policy allows the corresponding CloudFront Distribution to access the bucket through OAC.
-
-**Step 3: Configure Default Cache Behavior**
-
-Under **Default cache behavior**, configure:
-
-| Configuration | Value |
-|---|---|
-| Viewer protocol policy | `Redirect HTTP to HTTPS` |
-| Allowed HTTP methods | `GET, HEAD, OPTIONS` |
-| Cache policy | `CachingOptimized` |
-
-With this configuration, HTTP requests from browsers are redirected to HTTPS. CloudFront also caches content to reduce direct requests to S3.
-
-**Step 4: Configure the Default Root Object**
-
-Under **Settings**, enter:
-
-`index.html`
-
-This setting allows CloudFront to return the main application page when users access the distribution domain without specifying a particular path.
-
-**Step 5: Configure SPA Routing Using Custom Error Responses**
-
-Because FCAJ uses a React Single Page Application (SPA), frontend routes are handled by React Router rather than existing as individual files in S3.
-
-When users refresh an internal frontend route using `F5`, CloudFront may receive a `403 Forbidden` or `404 Not Found` response from S3 if the corresponding object does not exist.
-
-To support client-side routing, configure **Custom error responses** in CloudFront:
-
-| HTTP Error Code | Response Page Path | HTTP Response Code |
+| Method | Endpoint | Function |
 |---|---|---|
-| `403 (Forbidden)` | `/index.html` | `200 (OK)` |
-| `404 (Not Found)` | `/index.html` | `200 (OK)` |
+| `POST` | `/events` | Sends monitoring events from the Edge application to AWS. |
+| `GET` | `/events` | Retrieves stored event history. |
 
-This configuration allows CloudFront to return `index.html` when it receives a 403 or 404 response. React Router then handles the requested frontend path in the browser.
+Configure API Gateway integrations with the corresponding Lambda functions. Also configure **CORS** to allow approved frontend origins, including CloudFront and Localhost during development, to send requests to the API.
 
-**Step 6: Complete the Distribution**
+Once the API is operational, use CloudWatch to:
 
-After completing the configuration:
+- Inspect execution logs from `DriverEventWriter` and `DriverEventReader`.
+- Monitor API request volume and latency.
+- Track Lambda failures through the `Errors` metric.
+- Monitor HTTP errors such as `4XX` and `5XX`.
+- Configure CloudWatch Alarms to help detect operational issues.
 
-- Review the Origin and Cache Behavior settings.
-- Create the Distribution.
-- Wait until the Distribution reaches the `Enabled` status and deployment is complete.
+At the end of this stage, test both endpoints using tools such as Postman or Swagger to verify that data can be submitted to and retrieved from DynamoDB.
 
-The FCAJ deployment uses the following Distribution information:
+### 4.4. Amazon S3 and CloudFront – Deploying the Frontend over HTTPS
 
-| Configuration | Value |
-|---|---|
-| Distribution ID | `E1KN2MX5SSCDN2` |
-| Distribution Domain Name | `https://di8pw2yp8likv.cloudfront.net` |
-| Origin | `fcaj-driver-monitoring-phuong2026.s3.ap-southeast-1.amazonaws.com` |
+**[5.4.4. Amazon S3 & CloudFront – Hosting the Web Application and Global HTTPS Distribution](5.4.4-configure-route53/)**
 
-The application can be accessed at:
+Finally, deploy the frontend application to AWS.
 
-`https://di8pw2yp8likv.cloudfront.net`
+The application is developed using **React 19 + Vite**. Before deployment, run `npm run build` to generate the `dist/` directory containing the application's static assets.
 
-<div style="text-align: center; margin: 20px 0;">
-  <img src="/NguyenMinhPhuong_Workshop/images/13-cloudfront-distribution.png" alt="Amazon CloudFront Distribution E1KN2MX5SSCDN2 delivering the FCAJ application over HTTPS" style="width: 92%; max-width: 1020px; border-radius: 8px;">
-  <p><em>Figure 12. Amazon CloudFront Distribution E1KN2MX5SSCDN2 in Enabled status, delivering the FCAJ application through the HTTPS domain di8pw2yp8likv.cloudfront.net.</em></p>
-</div>
+Deployment steps:
 
-### CloudFront Cache Invalidation
+1. **Amazon S3:** Use the `fcaj-driver-monitoring-phuong2026` bucket to store the built frontend files.
+2. **Amazon CloudFront:** Create or configure Distribution `E1KN2MX5SSCDN2` to distribute content from S3.
+3. **HTTPS/TLS:** Use the CloudFront domain `di8pw2yp8likv.cloudfront.net` to provide an HTTPS connection for browsers.
+4. **Frontend Integration:** Verify that the application loads correctly, communicates with API Gateway, and supports browser features such as Webcam and Web Audio.
 
-Whenever a new production build is uploaded to S3, CloudFront may continue serving assets stored in its cache.
+After deployment, access the CloudFront URL to confirm that the frontend is available and can communicate with the AWS backend.
 
-To request CloudFront to refresh the content, create a **Cache Invalidation** for all paths:
+## 5. Expected Results
 
-```bash
-aws cloudfront create-invalidation \
-  --distribution-id E1KN2MX5SSCDN2 \
-  --paths "/*"
-```
+After completing all four deployment stages, Flow 2 will provide a complete Cloud architecture with the following components:
 
-Where:
+- **DynamoDB:** Stores driver monitoring event history.
+- **Lambda:** Handles event creation and retrieval.
+- **API Gateway:** Provides HTTPS API endpoints for the application.
+- **CloudWatch:** Monitors logs, errors, and operational status.
+- **S3:** Stores the built frontend application.
+- **CloudFront:** Distributes the application through HTTPS.
 
-- `--distribution-id`: The ID of the CloudFront Distribution.
-- `--paths "/*"`: Requests cache invalidation for all paths.
+The combination of Local Edge AI and AWS Serverless Cloud allows the system to maintain immediate local alerts even when the Internet connection is unstable, while also supporting centralized event storage and history queries when connectivity is available.
 
-After the invalidation process is completed, CloudFront retrieves the required assets from S3 according to the configured cache behavior.
-
----
-
-## 4. Deployment Results and Role in the FCAJ Architecture
-
-After completing the Amazon S3 and Amazon CloudFront configurations, the React Dashboard has a cloud-based storage and distribution infrastructure.
-
-**Deployment Results:**
-
-- Successfully built the production bundle from the `React 19 + Vite` project.
-- Created the `fcaj-driver-monitoring-phuong2026` S3 bucket in the `ap-southeast-1` Region.
-- Uploaded production assets from the `dist/` directory to S3.
-- Configured the CloudFront Distribution with ID `E1KN2MX5SSCDN2`.
-- Used Origin Access Control (OAC) to secure S3 access through CloudFront.
-- Enabled HTTP-to-HTTPS redirection.
-- Configured `index.html` as the Default Root Object.
-- Configured Custom Error Responses to support React SPA routing.
-- Used Cache Invalidation to refresh content after deploying a new frontend version.
-
-**Role of Each Service in FCAJ:**
-
-| Component | Responsibility |
-|---|---|
-| Amazon S3 | Stores HTML, JavaScript, CSS, and static React Dashboard assets |
-| Amazon CloudFront | Distributes content through a CDN and provides HTTPS |
-| Origin Access Control | Controls CloudFront access to S3 |
-| CloudFront Cache | Temporarily stores assets at Edge Locations to improve loading performance |
-| Cache Invalidation | Refreshes CloudFront cached content after updates |
-
-**Application Deployment and Access Flow:**
-
-1. The developer runs `npm run build` to generate the production bundle in the `dist/` directory.
-2. Production assets are uploaded to the Amazon S3 bucket `fcaj-driver-monitoring-phuong2026`.
-3. Amazon CloudFront retrieves content from S3 through Origin Access Control.
-4. Users access the React Dashboard through the CloudFront HTTPS domain.
-5. The browser loads HTML, JavaScript, CSS, and audio assets from CloudFront.
-6. The React frontend sends requests to Amazon API Gateway to retrieve monitoring data from the Cloud.
-7. CloudFront Cache Invalidation is performed whenever a new frontend version needs to be distributed.
-
-**Conclusion:** Implementing Amazon S3 and Amazon CloudFront completes the Web hosting and content distribution layer of FCAJ. S3 stores the production assets, while CloudFront provides HTTPS delivery, SPA routing support, and improved access performance. In particular, HTTPS is essential for allowing browsers to access the webcam during real-time driver monitoring.
+Most importantly, synchronizing event metadata instead of webcam video reduces data transfer and helps protect user privacy. This architecture provides a foundation for future expansion without requiring a complete redesign of the Edge processing workflow.
