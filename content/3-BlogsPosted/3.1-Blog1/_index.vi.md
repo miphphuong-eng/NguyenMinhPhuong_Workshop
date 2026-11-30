@@ -160,6 +160,13 @@ Hình ảnh dưới đây minh họa kiến trúc AWS CI/CD Pipeline tích hợp
   <p><em>Hình 1 - AWS CI/CD Pipeline tích hợp DevSecOps để kiểm tra bảo mật trước khi triển khai Production</em></p>
 </div>
 
+<div style="text-align: center; margin: 20px 0;">
+  <img src="/NguyenMinhPhuong_Workshop/images/evidenblog1.png"
+       alt="Bằng chứng đăng tải Blog 1"
+       style="width: 90%; max-width: 850px; border-radius: 8px;">
+  <p><em>Hình 2 - Bằng chứng đăng tải Blog 1</em></p>
+</div>
+
 ### Tài liệu tham khảo (References)
 
 1. AWS CodePipeline: https://docs.aws.amazon.com/codepipeline/
