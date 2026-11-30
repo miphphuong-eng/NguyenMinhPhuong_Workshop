@@ -23,7 +23,7 @@ When a hazardous behavior exceeds safety time thresholds, the Edge application t
 
 ### 1.3. Functional Scope
 - Driver registration, `SHA-256` credential authentication, session management, and Gmail SMTP 6-digit OTP password recovery synchronized with AWS DynamoDB.
-- Real-time 30 FPS webcam capture and hybrid computer vision inference combining **Google MediaPipe Face Landmarker** (478 3D facial landmarks + $4 \times 4$ transformation matrix) and **PyTorch MobileNetV3-Small** ($64 \times 64$ eye state classification).
+- Real-time 30 FPS webcam capture and hybrid computer vision inference combining **Google MediaPipe Face Landmarker** (478 3D facial landmarks + $4 \times 4$ transformation matrix) and **PyTorch MobileNetV3-Small** ($64 \times 64$ eye-state classification).
 - Real-time extraction of **Eye Aspect Ratio (`EAR`)**, **Mouth Aspect Ratio (`MAR`)**, and **3D Head Pose (`Pitch, Yaw, Roll`)** with one-click neutral posture calibration and jaw-drop pitch compensation during yawning.
 - Multi-tier native **Vietnamese Voice Alert system** (`< 30 ms` response) with instant `0 ms` cutoff when the driver's eyes reopen (`EAR >= 0.195`) and **Edge Watchdog** hardware fault detection.
 - Local offline event buffering (`data/driver_events.json`) with automatic background retry synchronization (`ERR-08`) when Internet connectivity is restored.
@@ -32,7 +32,7 @@ When a hazardous behavior exceeds safety time thresholds, the Edge application t
 - Centralized operational logging, metrics, and cost control using **Amazon CloudWatch** and **AWS Budgets**.
 
 ### 1.4. Proposal Scope Limitations
-The 12-week internship phase focuses on delivering a complete, production-deployed **Hybrid Edge–Cloud Web & FastAPI platform** running on Windows/macOS/Linux Edge workstations with standard USB/integrated webcams (`720p/1080p @ 30 FPS`) and an **AWS Serverless backend** in `ap-southeast-1`. Direct CAN-bus vehicle ECU immobilization, infrared (IR) night-vision hardware fabrication, native iOS/Android mobile apps, and multi-region Active-Active DynamoDB Global Tables are reserved for future expansion phases.
+The 10-week phase focuses on delivering a complete, production-deployed **Hybrid Edge–Cloud Web & FastAPI platform** running on Windows/macOS/Linux Edge workstations with standard USB or integrated webcams (`720p/1080p @ 30 FPS`) and an **AWS Serverless backend** in `ap-southeast-1`. Direct CAN-bus vehicle ECU immobilization, infrared (IR) night-vision hardware fabrication, native iOS/Android mobile apps, and multi-region Active-Active DynamoDB Global Tables are reserved for future expansion phases.
 
 ---
 
@@ -132,22 +132,20 @@ Modern browsers block `navigator.mediaDevices.getUserMedia` (Webcam) on insecure
 
 ---
 
-## 5. Project Timeline (12 Weeks)
+## 5. Project Timeline (10 Weeks)
 
 | Time | Focus | Core Tasks | Deliverables |
 | :--- | :--- | :--- | :--- |
-| **Week 1** | **Cloud Fundamentals & Problem Survey** | Survey driver drowsiness/distraction accident statistics; study AWS Global Infrastructure, IAM security, and Hybrid Edge–Cloud feasibility. | Project scope definition & AWS foundation notes. |
-| **Week 2** | **Requirements & Architecture Design** | Define Flow 1 (Edge AI) and Flow 2 (AWS Serverless) boundaries; design the 17-step architecture diagram and DynamoDB schema. | Finalized requirements spec & Hybrid Edge–Cloud architecture diagram. |
-| **Week 3** | **Dataset & Computer Vision Research** | Evaluate `MediaPipe Face Landmarker` (478 landmarks) and train/fine-tune `PyTorch MobileNetV3-Small` on $64 \times 64$ eye crops. | Validated `face_landmarker.task` & `mobilenet_webcam.pth` checkpoints. |
-| **Week 4** | **Repository & Spatial Feature Modules** | Initialize GitHub repository (`fcaj-driver-monitoring`); implement `EAR`, `MAR`, `3D Head Pose (Pitch, Yaw, Roll)`, and `EyeROIPreprocessorV2`. | Core spatial feature extraction pipeline (`src/`). |
-| **Week 5** | **Temporal Driver State Engine & FastAPI** | Build `DriverStateEngine` temporal rules (`1.4s` eye closure, `0.70s` yawning, `3.0s` distraction), jaw-drop pitch compensation, and FastAPI endpoints (`/api/v1/inference/frame`). | Working local FastAPI AI server on Port `8000` with Swagger UI. |
-| **Week 6** | **React 19 Frontend & Edge Monitor UI** | Build the `React 19 + Vite` application, live `Edge Monitor` webcam overlay, biometric gauges, and one-click 3D Head Pose Calibration. | Interactive `Edge Monitor` frontend connected to FastAPI. |
-| **Week 7** | **Vietnamese Voice Alerts & Offline Buffer** | Generate native Vietnamese female voice `.mp3` alerts, embed Base64 audio data URLs, wire `Edge Watchdog`, and build `data/driver_events.json` offline retry queue. | `< 30 ms` Vietnamese voice alerting & 100% offline survival buffer. |
-| **Week 8** | **Amazon DynamoDB & AWS Lambda + IAM** | Provision `DriverMonitoringEvents` (`driver_id` PK, `timestamp` SK) in `ap-southeast-1`; deploy `DriverEventWriter` and `DriverEventReader` (`Python 3.12`) with IAM roles. | Operational Serverless database and compute layer on AWS. |
-| **Week 9** | **Amazon API Gateway & Bidirectional Sync** | Create HTTP API `fcaj-driver-monitoring-api` (`o0ffwvi2v5`), configure `POST /events` & `GET /events` routes, enable CORS, and connect Edge retry worker. | Live bidirectional synchronization between Local Edge and AWS Cloud. |
-| **Week 10** | **Auth, Gmail SMTP OTP & Cloud Registry** | Implement `SHA-256` driver auth, bidirectional account sync (`__fcaj_users_registry__`), and dual-port Gmail SMTP 6-digit OTP password recovery (`__fcaj_otp_queue__`). | End-to-end driver authentication & OTP recovery across Local and Cloud. |
-| **Week 11** | **Amazon S3, CloudFront HTTPS & Analytics** | Build production bundle (`npm run build`), upload to S3 (`fcaj-driver-monitoring-phuong2026`), configure CloudFront HTTPS (`E1KN2MX5SSCDN2`), and polish `Dashboard`, `Event History`, & `Analytics`. | Global HTTPS web deployment at `https://di8pw2yp8likv.cloudfront.net`. |
-| **Week 12** | **CloudWatch Observability, Testing & Report** | Verify CloudWatch Log Groups, configure CloudWatch Alarms & AWS Pricing Calculator estimate (`$2.60/month`), conduct end-to-end testing, and finalize bilingual Hugo Workshop report. | Production-ready FCAJ platform & complete internship documentation. |
+| **Week 1** | **Cloud Strategy & Problem Survey** | Survey driver drowsiness and distraction challenges; study AWS Global Infrastructure, IAM security, and Hybrid Edge–Cloud feasibility. | Project scope definition & cloud research direction. |
+| **Week 2** | **Requirements & Architecture Design** | Define Flow 1 (Edge AI) and Flow 2 (AWS Serverless) boundaries; design the 17-step architecture diagram and DynamoDB table schema. | Finalized requirements specification & Hybrid Edge–Cloud architecture diagram. |
+| **Week 3** | **AI Models & Spatial Feature Extraction** | Initialize GitHub repository (`fcaj-driver-monitoring`); integrate `MediaPipe Face Landmarker` (478 landmarks) and `PyTorch MobileNetV3-Small`; compute `EAR`, `MAR`, and `3D Head Pose`. | Validated model checkpoints (`models/`) & spatial feature modules (`src/`). |
+| **Week 4** | **Temporal Driver State Engine & FastAPI** | Build `DriverStateEngine` temporal rules (`1.4s` eye closure, `0.70s` yawning, `3.0s` head distraction), jaw-drop pitch compensation, and FastAPI endpoints (`/api/v1/inference/frame`). | Working local FastAPI AI server on Port `8000` with Swagger UI. |
+| **Week 5** | **React 19 Frontend & Edge Monitor UI** | Build the `React 19 + Vite` application, live `Edge Monitor` webcam overlay, biometric gauges (`EAR`, `MAR`, `Pitch/Yaw/Roll`), and one-click 3D Head Pose Calibration. | Interactive `Edge Monitor` frontend connected to FastAPI. |
+| **Week 6** | **Vietnamese Voice Alerts & Offline Buffer** | Generate native Vietnamese voice `.mp3` alerts, embed Base64 audio data URLs, wire `Edge Watchdog`, and implement `data/driver_events.json` offline retry queue (`ERR-08`). | `< 30 ms` Vietnamese voice alerting & 100% offline survival buffer. |
+| **Week 7** | **Amazon DynamoDB & AWS Lambda + IAM** | Provision `DriverMonitoringEvents` (`driver_id` PK, `timestamp` SK) in `ap-southeast-1`; deploy `DriverEventWriter` and `DriverEventReader` (`Python 3.12`) with Least-Privilege IAM roles. | Operational Serverless database and compute layer on AWS. |
+| **Week 8** | **API Gateway, Auth & Gmail OTP Sync** | Create HTTP API `fcaj-driver-monitoring-api` (`o0ffwvi2v5`), configure `POST /events` & `GET /events` routes and CORS; implement `SHA-256` auth and Gmail SMTP 6-digit OTP recovery. | Live bidirectional event and account synchronization between Edge and AWS. |
+| **Week 9** | **Amazon S3, CloudFront HTTPS & Analytics** | Build production bundle (`npm run build`), upload to S3 (`fcaj-driver-monitoring-phuong2026`), configure CloudFront HTTPS (`E1KN2MX5SSCDN2`), and complete `Dashboard`, `Event History`, & `Analytics`. | Global HTTPS web deployment at `https://di8pw2yp8likv.cloudfront.net`. |
+| **Week 10** | **CloudWatch Observability, Testing & Demo** | Configure CloudWatch Log Groups & Alarms, verify AWS Pricing Calculator budget (`$2.60/month`), conduct end-to-end validation, and finalize bilingual Hugo documentation. | Production-ready FCAJ platform & completed internship report. |
 
 ---
 
@@ -202,18 +200,20 @@ Because all heavy 30 FPS computer vision inference executes locally on the Edge 
 | # | Risk Description | Impact | Probability | Severity | Mitigation & Contingency Strategy |
 | :-: | :--- | :-: | :-: | :-: | :--- |
 | **1** | **Internet Connection Loss During Driving (`ERR-08`)** | High | High | High | Execute AI inference and Vietnamese voice alerts 100% locally at the Edge; buffer events in `data/driver_events.json` (`synced_to_aws: false`) and auto-retry when back online. |
-| **2** | **False Distraction Alerts During Yawning or Blinking** |Medium | Medium | Medium | Combine temporal sliding windows (`1.4s` eye closure, `3.0s` head rotation) with jaw-drop pitch compensation (`MAR >= 0.42`) and 1-click Head Pose Calibration. |
+| **2** | **False Distraction Alerts During Yawning or Blinking** | Medium | Medium | Medium | Combine temporal sliding windows (`1.4s` eye closure, `3.0s` head rotation) with jaw-drop pitch compensation (`MAR >= 0.42`) and 1-click Head Pose Calibration. |
 | **3** | **Driver Facial Privacy & Video Leakage Concerns** | Critical | Low | High | Enforce **Privacy-by-Design**: process frames only in volatile Edge RAM and synchronize strictly numeric JSON metadata (`~220–300 bytes`) over HTTPS. |
 | **4** | **Browser Blocking Webcam or Audio on Cloud URL** | High | Medium | High | Distribute the frontend over **Amazon CloudFront HTTPS (`TLS 1.2/1.3`)** to satisfy browser `WebRTC` security rules; embed Vietnamese voice alerts as Base64 data URLs. |
 | **5** | **Cross-Origin (CORS) or Type Serialization Failures** | Medium | Medium | Medium | Configure explicit API Gateway CORS headers (`GET, POST, OPTIONS`) and convert Python floats to `Decimal` inside `DriverEventWriter` / `DriverEventReader`. |
 | **6** | **Webcam Disconnection or Local AI Server Crash (`ERR-01/04`)** | High | Low | Medium | Integrate real-time **Edge Watchdog** monitoring to detect camera/backend faults immediately and play the dedicated hardware warning voice alert. |
-| **7** | **Unexpected Cloud Traffic Spikes or Cost Overruns** | Medium | Low | Medium | Enforce Least-Privilege IAM roles, debounce duplicate violation events at the Edge, set CloudWatch Alarms, and monitor monthly spend via **AWS Budgets**. |
+| **7** | **Scope Creep Beyond 10-Week Timeline** | High | Medium | High | Prioritize core Dual-Flow pipeline (`Flow 1 Edge AI` + `Flow 2 6 AWS Services`); lock demo scope early and defer non-essential vehicle hardware integrations. |
 
 ---
 
 ## 8. Conclusion & Expected Outcomes
 
 **FCAJ – Driver Drowsiness & Distraction Detection System** demonstrates how **Local Edge Artificial Intelligence** and **AWS Serverless Cloud Infrastructure** complement each other to solve a life-critical transportation safety problem. By keeping high-frequency computer vision (`MediaPipe Face Landmarker` + `MobileNetV3-Small`) and native Vietnamese voice alerts at the Edge (`< 30 ms`) while leveraging **Amazon DynamoDB, AWS Lambda, AWS IAM, Amazon API Gateway, Amazon S3, Amazon CloudFront, and Amazon CloudWatch** for global dashboard delivery and historical telemetry, the platform achieves real-time responsiveness, offline resilience, strict privacy protection, and ultra-low operating cost (`~$2.60/month`).
+
+Upon completing the 10-week project, the team delivers a fully functional production deployment showcasing real-time driver monitoring, Vietnamese voice intervention, offline buffering, and centralized cloud analytics on AWS.
 
 | Deliverable Category | Target Outcome |
 | :--- | :--- |
