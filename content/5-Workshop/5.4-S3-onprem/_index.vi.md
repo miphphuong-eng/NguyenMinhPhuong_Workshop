@@ -3,7 +3,7 @@ title: "Flow 2 - Deploying 6 AWS Cloud Services"
 date: 2026-11-29
 weight: 4
 chapter: false
-pre: "<b> 5.4. </b>"
+pre: "<b> 5.4.4 </b>"
 ---
 ## 1. AWS Cloud Architecture Overview
 
