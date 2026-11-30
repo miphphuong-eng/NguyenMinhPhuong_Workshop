@@ -1,135 +1,299 @@
 ---
-title: "Flow 2 - Deploying 6 AWS Cloud Services"
+title: "Amazon S3 & CloudFront - Lưu trữ Website và phân phối HTTPS"
 date: 2026-11-29
 weight: 4
 chapter: false
-pre: "<b> 5.4. </b>"
+pre: "<b> 5.4.4. </b>"
 ---
-## 1. AWS Cloud Architecture Overview
+Đây là thành phần cuối cùng của **Luồng 2 (AWS Serverless Cloud)**, chịu trách nhiệm triển khai giao diện giám sát **React 19 + Vite** lên môi trường Cloud.
 
-After **Flow 1 (Local Edge AI)** completes webcam analysis, the system can detect behaviors such as drowsiness, yawning, head turning, and distraction, then immediately issue Vietnamese voice alerts on the local computer. These events are packaged into lightweight JSON records and synchronized with AWS Cloud.
+Trong bước này, hệ thống kết hợp hai dịch vụ AWS:
 
-An important design principle of this project is that **webcam images and raw video are never uploaded to the Cloud**. All image processing and facial analysis take place locally at the Edge. AWS only receives the necessary event metadata, such as driver ID, alert type, timestamp, synchronization status, and relevant detection metrics.
+- **Dịch vụ AWS 5 – Amazon S3:** Lưu trữ các file tĩnh đã được biên dịch từ thư mục production `dist/`.
+- **Dịch vụ AWS 6 – Amazon CloudFront:** Phân phối ứng dụng đến người dùng thông qua mạng CDN toàn cầu và cung cấp kết nối HTTPS.
 
-Flow 2 is deployed in the **Asia Pacific (Singapore) – `ap-southeast-1`** region. The architecture follows an **Event-Driven Serverless** model and combines six core AWS services to receive, process, store, monitor, and distribute the application.
+Việc kết hợp Amazon S3 và Amazon CloudFront giúp triển khai giao diện FCAJ mà không cần duy trì máy chủ Web riêng, đồng thời hỗ trợ truy cập an toàn từ trình duyệt.
 
-The architecture aims to provide:
+> **Tại sao HTTPS thông qua CloudFront là cần thiết?**
+>
+> Các trình duyệt hiện đại như Google Chrome và Microsoft Edge chỉ cho phép sử dụng webcam thông qua `navigator.mediaDevices.getUserMedia()` trong secure context, chẳng hạn như HTTPS hoặc `localhost`. Do đó, việc phân phối ứng dụng thông qua Amazon CloudFront với HTTPS giúp trình duyệt có thể cấp quyền truy cập camera phục vụ giám sát tài xế theo thời gian thực. Giao thức HTTPS cũng hỗ trợ bảo vệ dữ liệu trong quá trình truyền tải và cho phép ứng dụng sử dụng các tính năng Web yêu cầu secure context.
 
-- **Scalability:** Automatically handles increases in event volume and application traffic.
-- **Availability:** Uses managed AWS services to reduce infrastructure maintenance.
-- **Security:** Applies IAM access controls and HTTPS/TLS to protect data in transit.
-- **Cost Optimization:** Uses pay-as-you-go services based on actual consumption.
-- **Privacy by Design:** Synchronizes event metadata only, without uploading webcam frames or video.
+---
 
-## 2. Six AWS Services Used in the Project
+## 1. Build Frontend Production Bundle (`React 19 + Vite`)
 
-| No. | AWS Service | Actual Deployment Resource | Role in the FCAJ Architecture |
-|---|---|---|---|
-| **1** | **Amazon DynamoDB** | `DriverMonitoringEvents` table | Stores driver monitoring event history using `driver_id` as the Partition Key and `timestamp` as the Sort Key. |
-| **2** | **AWS Lambda + IAM** | `DriverEventWriter` and `DriverEventReader` (Python 3.12) | Handles serverless business logic, including input validation, event creation, and event history queries. IAM Execution Roles grant the required permissions to Lambda. |
-| **3** | **Amazon API Gateway** | `fcaj-driver-monitoring-api` HTTP API (`o0ffwvi2v5`) | Provides HTTPS endpoints such as `POST /events` and `GET /events`, connecting the Edge/Web application to Lambda. |
-| **4** | **Amazon CloudWatch** | Lambda Log Groups and CloudWatch Alarms | Collects execution logs and monitors invocations, latency, Lambda errors, and API operational metrics. |
-| **5** | **Amazon S3** | `fcaj-driver-monitoring-phuong2026` bucket | Stores the static production build of the React application (`dist/`) and required frontend assets. |
-| **6** | **Amazon CloudFront** | Distribution `E1KN2MX5SSCDN2` – `di8pw2yp8likv.cloudfront.net` | Distributes the frontend through a CDN and provides HTTPS for browser features such as Webcam and Web Audio. |
+Trước khi tải ứng dụng lên Amazon S3, cần kiểm tra cấu hình môi trường production để đảm bảo giao diện React kết nối đúng với Amazon API Gateway đã triển khai ở mục `5.4.3`.
 
-In addition to these six services, **AWS IAM** is used throughout the architecture to manage identities and access permissions. Although IAM is not a separate data-processing component in the workflow, it is essential for securing AWS resources.
+Mở file `.env.production` bên trong thư mục `fcaj-driver-monitoring` và cấu hình:
 
-## 3. Overall Data Flow Between Edge and AWS Cloud
+```env
+VITE_AWS_API_BASE_URL=https://o0ffwvi2v5.execute-api.ap-southeast-1.amazonaws.com
+VITE_LOCAL_API_BASE_URL=http://127.0.0.1:8000
+```
 
-Data is transmitted from the driver's computer to AWS through the following sequence:
+Trong đó:
 
-1. **Local Edge AI:** The webcam captures images, and AI models process them locally. When abnormal behavior is detected, the system immediately plays an audio alert at the Edge.
-2. **Event Generation:** The system creates a JSON event record containing relevant metadata, without including raw images or video.
-3. **API Gateway:** The application sends the event to the `POST /events` endpoint through an HTTPS connection.
-4. **AWS Lambda:** API Gateway forwards the request to `DriverEventWriter`. Lambda validates the input and writes the event to DynamoDB.
-5. **Amazon DynamoDB:** Events are stored for future monitoring history queries. When users need to view historical data, the application calls `GET /events`, which is handled by `DriverEventReader`.
-6. **CloudWatch:** Logs and operational metrics are collected to support troubleshooting, performance monitoring, and incident detection.
-7. **S3 and CloudFront:** The built React application is uploaded to S3, while CloudFront distributes the frontend to users over HTTPS.
+- `VITE_AWS_API_BASE_URL`: Địa chỉ API Gateway được sử dụng khi ứng dụng chạy trên môi trường Cloud.
+- `VITE_LOCAL_API_BASE_URL`: Địa chỉ Backend Local được sử dụng trong môi trường phát triển.
 
-## 4. AWS Deployment Sequence
+### Các bước Build ứng dụng
 
-To minimize resource dependency issues, the project follows a **Bottom-Up deployment approach**, starting with data storage, followed by business logic, API communication, monitoring, and finally frontend distribution.
+**Bước 1: Mở Terminal**
 
-### 4.1. Amazon DynamoDB – Creating the Event Storage Table
+Mở Terminal tại thư mục dự án `fcaj-driver-monitoring`.
 
-**[5.4.1. Amazon DynamoDB – Creating the `DriverMonitoringEvents` Table](5.4.1-create-iam-role/)**
+**Bước 2: Chạy lệnh Build**
 
-First, create the `DriverMonitoringEvents` table in Amazon DynamoDB in the `ap-southeast-1` region.
+```bash
+cd "C:\Users\MINH PHUONG\fcaj-driver-monitoring"
+npm run build
+```
 
-The table uses a composite primary key design:
+**Bước 3: Kiểm tra thư mục `dist/`**
 
-- **Partition Key:** `driver_id` – identifies each driver's records.
-- **Sort Key:** `timestamp` – identifies when an event occurred and supports chronological history queries.
-- **Capacity Mode:** On-Demand – automatically adjusts to read and write demand without requiring predefined capacity.
+Sau khi lệnh `npm run build` hoàn tất, Vite tạo thư mục `dist/` chứa các tài nguyên production đã được tối ưu hóa.
 
-After creating the table, insert sample records and verify that the data can be retrieved. This is the central storage layer used by the Lambda functions in the following stages.
+Cấu trúc thư mục bao gồm:
 
-### 4.2. AWS Lambda and IAM – Building the Business Logic Layer
+| Thành phần | Chức năng |
+|---|---|
+| `index.html` | File HTML chính, đóng vai trò điểm khởi chạy của Single Page Application (SPA) |
+| `assets/` | Chứa các file JavaScript và CSS đã được minify, tối ưu cho môi trường production |
+| `audio/` | Chứa các file âm thanh cảnh báo tiếng Việt định dạng MP3 |
 
-**[5.4.2. AWS Lambda & IAM – Creating `DriverEventWriter` and `DriverEventReader`](5.4.2-create-s3-gateway-endpoint/)**
+Các file âm thanh được sử dụng trong FCAJ bao gồm:
 
-After DynamoDB is ready, deploy two AWS Lambda functions using **Python 3.12** and the `boto3` library:
+- `alert_drowsy_vi.mp3`
+- `alert_distracted_vi.mp3`
+- `alert_hardware_vi.mp3`
+- `alert_test_vi.mp3`
 
-- **`DriverEventWriter`:** Receives data from API Gateway, validates required fields, and writes events to DynamoDB.
-- **`DriverEventReader`:** Queries event history by driver and supports filtering and pagination when required.
+Một số tài nguyên âm thanh có thể được nhúng dưới dạng **Base64 Data URL** trong bundle JavaScript nhằm hạn chế các request tải file âm thanh riêng biệt. Các file MP3 trong thư mục `audio/` vẫn cần được giữ lại nếu ứng dụng tham chiếu trực tiếp đến chúng.
 
-Next, configure an **IAM Execution Role** for the Lambda functions. Each role should receive only the permissions necessary to access the DynamoDB table and write logs to CloudWatch, following the **Least Privilege** principle.
+Sau khi kiểm tra các tài nguyên trong `dist/`, có thể tiến hành tải toàn bộ nội dung lên Amazon S3.
 
-After deployment, test each function with sample JSON payloads to verify that event creation and retrieval work correctly.
+---
 
-### 4.3. Amazon API Gateway and CloudWatch – API Integration and Monitoring
+## 2. Dịch vụ AWS 5: Amazon S3 – Lưu trữ Static Web Assets
 
-**[5.4.3. Amazon API Gateway & CloudWatch – Configuring HTTP API, CORS, and Alarms](5.4.3-test-endpoint/)**
+Amazon S3 được sử dụng làm tầng lưu trữ các file tĩnh của ứng dụng FCAJ. Bucket được tạo với tên:
 
-Next, use Amazon API Gateway to create an HTTP API named `fcaj-driver-monitoring-api`. It acts as the communication entry point between the frontend application and the Lambda processing layer.
+`fcaj-driver-monitoring-phuong2026`
 
-The main API endpoints are:
+Các file production như `index.html`, JavaScript, CSS và tài nguyên âm thanh sẽ được lưu trữ trong bucket này để CloudFront truy xuất và phân phối đến người dùng.
 
-| Method | Endpoint | Function |
+### Các bước tạo S3 Bucket
+
+**Bước 1: Truy cập Amazon S3**
+
+- Đăng nhập vào **AWS Management Console**.
+- Chọn Region `Asia Pacific (Singapore) – ap-southeast-1`.
+- Tìm kiếm và mở **Amazon S3**.
+- Nhấn **Create bucket**.
+
+**Bước 2: Cấu hình Bucket**
+
+Thiết lập các thông số sau:
+
+| Configuration | Value |
+|---|---|
+| Bucket name | `fcaj-driver-monitoring-phuong2026` |
+| AWS Region | `Asia Pacific (Singapore) ap-southeast-1` |
+| Object Ownership | `ACLs disabled (recommended)` |
+| Default encryption | `Server-side encryption with Amazon S3 managed keys (SSE-S3)` |
+
+Đối với bucket sử dụng CloudFront Origin Access Control (OAC), nên giữ **Block Public Access** được bật để ngăn truy cập công khai trực tiếp vào các object trong S3.
+
+**Bước 3: Upload Production Files**
+
+Sau khi tạo bucket:
+
+1. Mở bucket `fcaj-driver-monitoring-phuong2026`.
+2. Chọn tab **Objects**.
+3. Nhấn **Upload**.
+4. Tải toàn bộ nội dung bên trong thư mục `dist/` lên thư mục gốc của bucket.
+5. Kiểm tra các object sau khi upload.
+
+Cấu trúc object trong S3 cần có dạng:
+
+```text
+fcaj-driver-monitoring-phuong2026/
+├── index.html
+├── assets/
+│   ├── index-xxxxx.js
+│   └── index-xxxxx.css
+└── audio/
+    ├── alert_drowsy_vi.mp3
+    ├── alert_distracted_vi.mp3
+    ├── alert_hardware_vi.mp3
+    └── alert_test_vi.mp3
+```
+
+*Lưu ý: Tên file trong thư mục `assets/` có thể thay đổi theo từng lần build do Vite tạo hash cho các tài nguyên.*
+
+### Upload bằng AWS CLI
+
+Ngoài thao tác trên AWS Console, có thể đồng bộ thư mục `dist/` lên S3 bằng AWS CLI:
+
+```bash
+aws s3 sync dist/ s3://fcaj-driver-monitoring-phuong2026 --delete --region ap-southeast-1
+```
+
+Trong đó:
+
+- `dist/`: Thư mục chứa production bundle.
+- `s3://fcaj-driver-monitoring-phuong2026`: Bucket đích.
+- `--delete`: Xóa các object cũ trên S3 không còn tồn tại trong thư mục nguồn.
+- `--region ap-southeast-1`: Chỉ định AWS Region.
+
+<div style="text-align: center; margin: 20px 0;">
+  <img src="/NguyenMinhPhuong_Workshop/images/12-s3-static-hosting.png" alt="Các production web assets được lưu trữ trong Amazon S3 bucket fcaj-driver-monitoring-phuong2026" style="width: 92%; max-width: 1020px; border-radius: 8px;">
+  <p><em>Hình 11. Các tài nguyên production của ứng dụng, bao gồm index.html và thư mục assets, được lưu trữ trong Amazon S3 bucket fcaj-driver-monitoring-phuong2026 tại Region ap-southeast-1.</em></p>
+</div>
+
+---
+
+## 3. Dịch vụ AWS 6: Amazon CloudFront – Global HTTPS CDN Distribution (`E1KN2MX5SSCDN2`)
+
+Sau khi tải các tài nguyên production lên Amazon S3, bước tiếp theo là cấu hình **Amazon CloudFront Distribution** để phân phối ứng dụng thông qua HTTPS.
+
+CloudFront hoạt động như một Content Delivery Network (CDN), giúp phân phối nội dung từ các Edge Location gần người dùng hơn, giảm độ trễ truy cập và hỗ trợ tăng tốc độ tải giao diện.
+
+### Các bước tạo CloudFront Distribution
+
+**Bước 1: Tạo Distribution**
+
+- Mở **Amazon CloudFront** trong AWS Management Console.
+- Nhấn **Create distribution**.
+
+**Bước 2: Cấu hình Origin**
+
+Tại mục **Origin**, thiết lập:
+
+| Configuration | Value |
+|---|---|
+| Origin domain | `fcaj-driver-monitoring-phuong2026.s3.ap-southeast-1.amazonaws.com` |
+| Origin access | Origin Access Control (OAC) |
+
+Sử dụng **Origin Access Control (OAC)** để CloudFront truy cập các object trong S3 một cách an toàn mà không cần bật quyền truy cập công khai cho bucket.
+
+Sau khi tạo Distribution, cần đảm bảo bucket policy của S3 cho phép đúng CloudFront Distribution truy cập thông qua OAC.
+
+**Bước 3: Cấu hình Default Cache Behavior**
+
+Tại mục **Default cache behavior**, thiết lập:
+
+| Configuration | Value |
+|---|---|
+| Viewer protocol policy | `Redirect HTTP to HTTPS` |
+| Allowed HTTP methods | `GET, HEAD, OPTIONS` |
+| Cache policy | `CachingOptimized` |
+
+Với cấu hình này, các request HTTP từ trình duyệt sẽ được chuyển hướng sang HTTPS. CloudFront cũng sử dụng cache để giảm số lần truy xuất trực tiếp đến S3.
+
+**Bước 4: Cấu hình Default Root Object**
+
+Tại mục **Settings**, nhập:
+
+`index.html`
+
+Cấu hình này cho phép CloudFront trả về trang chính khi người dùng truy cập domain mà không chỉ định đường dẫn cụ thể.
+
+**Bước 5: Cấu hình SPA Routing bằng Custom Error Responses**
+
+Do FCAJ sử dụng React Single Page Application (SPA), các đường dẫn phía frontend được xử lý bởi React Router thay vì tồn tại dưới dạng file riêng trên S3.
+
+Khi người dùng tải lại trang bằng phím `F5` tại một đường dẫn nội bộ, CloudFront có thể nhận phản hồi `403 Forbidden` hoặc `404 Not Found` từ S3 nếu object tương ứng không tồn tại.
+
+Để hỗ trợ client-side routing, cấu hình **Custom error responses** trong CloudFront:
+
+| HTTP Error Code | Response Page Path | HTTP Response Code |
 |---|---|---|
-| `POST` | `/events` | Sends monitoring events from the Edge application to AWS. |
-| `GET` | `/events` | Retrieves stored event history. |
+| `403 (Forbidden)` | `/index.html` | `200 (OK)` |
+| `404 (Not Found)` | `/index.html` | `200 (OK)` |
 
-Configure API Gateway integrations with the corresponding Lambda functions. Also configure **CORS** to allow approved frontend origins, including CloudFront and Localhost during development, to send requests to the API.
+Cấu hình này cho phép CloudFront trả về `index.html` khi nhận lỗi 403 hoặc 404, sau đó React Router xử lý đường dẫn tương ứng trên trình duyệt.
 
-Once the API is operational, use CloudWatch to:
+**Bước 6: Hoàn tất Distribution**
 
-- Inspect execution logs from `DriverEventWriter` and `DriverEventReader`.
-- Monitor API request volume and latency.
-- Track Lambda failures through the `Errors` metric.
-- Monitor HTTP errors such as `4XX` and `5XX`.
-- Configure CloudWatch Alarms to help detect operational issues.
+Sau khi hoàn tất cấu hình:
 
-At the end of this stage, test both endpoints using tools such as Postman or Swagger to verify that data can be submitted to and retrieved from DynamoDB.
+- Kiểm tra lại Origin và Cache Behavior.
+- Tạo Distribution.
+- Chờ Distribution chuyển sang trạng thái `Enabled` và quá trình triển khai hoàn tất.
 
-### 4.4. Amazon S3 and CloudFront – Deploying the Frontend over HTTPS
+Thông tin Distribution được sử dụng trong FCAJ:
 
-**[5.4.4. Amazon S3 & CloudFront – Hosting the Web Application and Global HTTPS Distribution](5.4.4-configure-route53/)**
+| Configuration | Value |
+|---|---|
+| Distribution ID | `E1KN2MX5SSCDN2` |
+| Distribution Domain Name | `https://di8pw2yp8likv.cloudfront.net` |
+| Origin | `fcaj-driver-monitoring-phuong2026.s3.ap-southeast-1.amazonaws.com` |
 
-Finally, deploy the frontend application to AWS.
+Ứng dụng có thể được truy cập tại:
 
-The application is developed using **React 19 + Vite**. Before deployment, run `npm run build` to generate the `dist/` directory containing the application's static assets.
+`https://di8pw2yp8likv.cloudfront.net`
 
-Deployment steps:
+<div style="text-align: center; margin: 20px 0;">
+  <img src="/NguyenMinhPhuong_Workshop/images/13-cloudfront-distribution.png" alt="Amazon CloudFront Distribution E1KN2MX5SSCDN2 phân phối ứng dụng FCAJ qua HTTPS" style="width: 92%; max-width: 1020px; border-radius: 8px;">
+  <p><em>Hình 12. Amazon CloudFront Distribution E1KN2MX5SSCDN2 ở trạng thái Enabled, phân phối ứng dụng FCAJ thông qua domain HTTPS di8pw2yp8likv.cloudfront.net.</em></p>
+</div>
 
-1. **Amazon S3:** Use the `fcaj-driver-monitoring-phuong2026` bucket to store the built frontend files.
-2. **Amazon CloudFront:** Create or configure Distribution `E1KN2MX5SSCDN2` to distribute content from S3.
-3. **HTTPS/TLS:** Use the CloudFront domain `di8pw2yp8likv.cloudfront.net` to provide an HTTPS connection for browsers.
-4. **Frontend Integration:** Verify that the application loads correctly, communicates with API Gateway, and supports browser features such as Webcam and Web Audio.
+### CloudFront Cache Invalidation
 
-After deployment, access the CloudFront URL to confirm that the frontend is available and can communicate with the AWS backend.
+Mỗi khi cập nhật production build và upload phiên bản mới lên S3, CloudFront có thể tiếp tục phân phối các tài nguyên đang được lưu trong cache.
 
-## 5. Expected Results
+Để yêu cầu CloudFront làm mới nội dung, tạo **Cache Invalidation** cho toàn bộ đường dẫn:
 
-After completing all four deployment stages, Flow 2 will provide a complete Cloud architecture with the following components:
+```bash
+aws cloudfront create-invalidation \
+  --distribution-id E1KN2MX5SSCDN2 \
+  --paths "/*"
+```
 
-- **DynamoDB:** Stores driver monitoring event history.
-- **Lambda:** Handles event creation and retrieval.
-- **API Gateway:** Provides HTTPS API endpoints for the application.
-- **CloudWatch:** Monitors logs, errors, and operational status.
-- **S3:** Stores the built frontend application.
-- **CloudFront:** Distributes the application through HTTPS.
+Trong đó:
 
-The combination of Local Edge AI and AWS Serverless Cloud allows the system to maintain immediate local alerts even when the Internet connection is unstable, while also supporting centralized event storage and history queries when connectivity is available.
+- `--distribution-id`: ID của CloudFront Distribution.
+- `--paths "/*"`: Yêu cầu CloudFront vô hiệu hóa cache cho tất cả đường dẫn.
 
-Most importantly, synchronizing event metadata instead of webcam video reduces data transfer and helps protect user privacy. This architecture provides a foundation for future expansion without requiring a complete redesign of the Edge processing workflow.
+Sau khi quá trình Invalidation hoàn tất, CloudFront sẽ lấy lại các tài nguyên cần thiết từ S3 theo cấu hình cache.
+
+---
+
+## 4. Kết quả triển khai và vai trò trong kiến trúc FCAJ
+
+Sau khi hoàn thành cấu hình Amazon S3 và Amazon CloudFront, giao diện React Dashboard đã có hạ tầng lưu trữ và phân phối trên AWS Cloud.
+
+**Kết quả triển khai:**
+
+- Build thành công production bundle từ dự án `React 19 + Vite`.
+- Tạo S3 bucket `fcaj-driver-monitoring-phuong2026` tại Region `ap-southeast-1`.
+- Upload các tài nguyên production từ thư mục `dist/` lên S3.
+- Cấu hình CloudFront Distribution với ID `E1KN2MX5SSCDN2`.
+- Sử dụng Origin Access Control (OAC) để bảo vệ quyền truy cập S3 thông qua CloudFront.
+- Bật chuyển hướng HTTP sang HTTPS.
+- Cấu hình `index.html` làm Default Root Object.
+- Thiết lập Custom Error Responses để hỗ trợ React SPA routing.
+- Sử dụng Cache Invalidation để làm mới nội dung sau khi triển khai phiên bản mới.
+
+**Vai trò của hai dịch vụ trong FCAJ:**
+
+| Thành phần | Vai trò |
+|---|---|
+| Amazon S3 | Lưu trữ HTML, JavaScript, CSS và các tài nguyên tĩnh của React Dashboard |
+| Amazon CloudFront | Phân phối nội dung qua CDN và cung cấp HTTPS |
+| Origin Access Control | Kiểm soát quyền truy cập từ CloudFront đến S3 |
+| CloudFront Cache | Lưu trữ tạm thời tài nguyên tại Edge Locations để tăng tốc độ tải |
+| Cache Invalidation | Làm mới nội dung được lưu trong CloudFront sau mỗi lần cập nhật |
+
+**Luồng triển khai và truy cập ứng dụng:**
+
+1. Developer chạy `npm run build` để tạo production bundle trong thư mục `dist/`.
+2. Các tài nguyên production được upload lên Amazon S3 bucket `fcaj-driver-monitoring-phuong2026`.
+3. Amazon CloudFront truy xuất nội dung từ S3 thông qua Origin Access Control.
+4. Người dùng truy cập React Dashboard thông qua domain HTTPS của CloudFront.
+5. Trình duyệt tải các file HTML, JavaScript, CSS và tài nguyên âm thanh từ CloudFront.
+6. Giao diện React gửi request đến Amazon API Gateway để đọc dữ liệu giám sát từ Cloud.
+7. CloudFront Cache Invalidation được thực hiện khi cần phân phối phiên bản frontend mới.
+
+**Kết luận:** Việc triển khai Amazon S3 và Amazon CloudFront hoàn thiện tầng lưu trữ và phân phối giao diện Web của FCAJ. S3 đảm nhiệm lưu trữ production assets, trong khi CloudFront cung cấp khả năng phân phối nội dung qua HTTPS, hỗ trợ SPA routing và tăng tốc độ truy cập. Đặc biệt, HTTPS là điều kiện quan trọng để trình duyệt cho phép ứng dụng sử dụng webcam trong quá trình giám sát tài xế theo thời gian thực.
