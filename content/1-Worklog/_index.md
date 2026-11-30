@@ -29,6 +29,3 @@ The internship worklog covers approximately three months, from September to Dece
 
 **Week 10:** [AWS IoT Core, Lambda, API Gateway, Glue ETL & Scalable E-Commerce Architecture (23/11/2026 – 27/11/2026)](1.10-week10/)
 
-**Week 11:** [Upcoming Internship Activities](1.11-week11/)
-
-**Week 12:** [Upcoming Internship Activities](1.12-week12/)
