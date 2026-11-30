@@ -1,33 +1,33 @@
 ---
-title: "Amazon API Gateway & CloudWatch - Cấu hình HTTP API, CORS và Alarms"
+title: "Amazon API Gateway & CloudWatch - Configure HTTP API, CORS and Alarms"
 date: 2026-11-29
 weight: 3
 chapter: false
 pre: "<b> 5.4.3. </b>"
 ---
-Trong bước này, hệ thống triển khai đồng thời **Dịch vụ AWS 3 (Amazon API Gateway)** để tạo cổng giao tiếp HTTPS cho thiết bị Edge và giao diện Web, cùng với **Dịch vụ AWS 4 (Amazon CloudWatch Logs & CloudWatch Alarms)** để theo dõi hoạt động, độ trễ và phát hiện các lỗi vận hành trong kiến trúc Serverless của FCAJ.
+In this step, the system implements **AWS Service 3 (Amazon API Gateway)** to provide HTTPS communication endpoints for the Edge device and Web interface, together with **AWS Service 4 (Amazon CloudWatch Logs & CloudWatch Alarms)** to monitor system activity, latency, and operational errors across the FCAJ Serverless architecture.
 
-Amazon API Gateway đóng vai trò là điểm tiếp nhận các HTTP request từ bên ngoài và định tuyến chúng đến các hàm AWS Lambda tương ứng. Trong khi đó, Amazon CloudWatch cung cấp khả năng ghi nhật ký thực thi và thiết lập cảnh báo khi các chỉ số hệ thống vượt ngưỡng cho phép.
+Amazon API Gateway serves as the entry point for external HTTP requests and routes them to the corresponding AWS Lambda functions. Meanwhile, Amazon CloudWatch provides execution logging and alarm configuration to detect issues when system metrics exceed predefined thresholds.
 
 ---
 
-## 1. Dịch vụ AWS 3: Amazon API Gateway – Khởi tạo HTTP API (`fcaj-driver-monitoring-api`)
+## 1. AWS Service 3: Amazon API Gateway – Create HTTP API (`fcaj-driver-monitoring-api`)
 
-Trong FCAJ, **Amazon API Gateway HTTP API** được sử dụng để cung cấp các endpoint HTTPS cho thiết bị Edge và giao diện React Dashboard. HTTP API phù hợp với kiến trúc Serverless nhờ mô hình triển khai đơn giản và chi phí thường thấp hơn REST API đối với các nhu cầu tích hợp HTTP phổ biến.
+In FCAJ, **Amazon API Gateway HTTP API** provides HTTPS endpoints for the Edge device and React Dashboard. HTTP API is suitable for Serverless architectures because it offers a simpler deployment model and generally lower costs than REST API for common HTTP integration requirements.
 
-### Cấu hình Routes và Lambda Integrations
+### Configure Routes and Lambda Integrations
 
-**Bước 1: Tạo HTTP API**
+**Step 1: Create an HTTP API**
 
-- Đăng nhập vào **AWS Management Console**.
-- Chuyển Region sang `Asia Pacific (Singapore) – ap-southeast-1`.
-- Tìm kiếm và mở **Amazon API Gateway**.
-- Chọn **Create API**.
-- Tại mục **HTTP API**, nhấn **Build**.
+- Sign in to the **AWS Management Console**.
+- Switch the Region to `Asia Pacific (Singapore) – ap-southeast-1`.
+- Search for and open **Amazon API Gateway**.
+- Select **Create API**.
+- Under **HTTP API**, click **Build**.
 
-**Bước 2: Đặt tên API**
+**Step 2: Configure the API Name**
 
-Cấu hình tên API:
+Configure the following API details:
 
 | Configuration | Value |
 |---|---|
@@ -36,189 +36,189 @@ Cấu hình tên API:
 | Region | `ap-southeast-1` |
 | API ID | `o0ffwvi2v5` |
 
-**Bước 3: Cấu hình Routes và Lambda Integrations**
+**Step 3: Configure Routes and Lambda Integrations**
 
-Tạo hai Route sử dụng chung đường dẫn `/events`, nhưng khác HTTP method và Lambda Integration:
+Create two Routes using the same `/events` path but different HTTP methods and Lambda Integrations:
 
-| Route | Lambda Integration | Chức năng |
+| Route | Lambda Integration | Responsibility |
 |---|---|---|
-| `POST /events` | `DriverEventWriter` | Tiếp nhận dữ liệu sự kiện từ thiết bị Edge hoặc trình duyệt và chuyển đến Lambda để lưu vào DynamoDB |
-| `GET /events` | `DriverEventReader` | Truy vấn lịch sử sự kiện và cung cấp dữ liệu cho các trang Cloud Sync, Event Logs và Analytics |
+| `POST /events` | `DriverEventWriter` | Receives monitoring events from the Edge device or browser and forwards them to Lambda for storage in DynamoDB |
+| `GET /events` | `DriverEventReader` | Retrieves event history and provides data for the Cloud Sync, Event Logs, and Analytics pages |
 
-Đối với mỗi Route:
+For each Route:
 
-- Chọn **Create** hoặc **Add route**.
-- Nhập HTTP method và đường dẫn tương ứng.
-- Chọn Lambda Integration.
-- Chỉ định đúng hàm Lambda.
-- Lưu cấu hình Route.
+- Select **Create** or **Add route**.
+- Enter the corresponding HTTP method and path.
+- Select the Lambda Integration.
+- Specify the correct Lambda function.
+- Save the Route configuration.
 
-**Bước 4: Cấu hình Stage**
+**Step 4: Configure the Stage**
 
-Giữ Stage mặc định là `$default` và bật **Auto-deploy** để các thay đổi cấu hình được tự động triển khai.
+Keep the default Stage as `$default` and enable **Auto-deploy** so that configuration changes are automatically deployed.
 
-Sau khi hoàn tất, Invoke URL của API là:
+After configuration, the API Invoke URL is:
 
 `https://o0ffwvi2v5.execute-api.ap-southeast-1.amazonaws.com`
 
-Các endpoint hoàn chỉnh:
+The complete endpoints are:
 
 - `POST https://o0ffwvi2v5.execute-api.ap-southeast-1.amazonaws.com/events`
 - `GET https://o0ffwvi2v5.execute-api.ap-southeast-1.amazonaws.com/events`
 
 <div style="text-align: center; margin: 20px 0;">
-  <img src="/NguyenMinhPhuong_Workshop/images/10-api-gateway-routes.png" alt="Cấu hình Routes POST events và GET events trên Amazon API Gateway" style="width: 92%; max-width: 1020px; border-radius: 8px;">
-  <p><em>Hình 5. Cấu hình hai Route POST /events và GET /events trên HTTP API fcaj-driver-monitoring-api, lần lượt tích hợp với DriverEventWriter và DriverEventReader.</em></p>
+  <img src="/NguyenMinhPhuong_Workshop/images/10-api-gateway-routes.png" alt="Amazon API Gateway POST events and GET events Routes configuration" style="width: 92%; max-width: 1020px; border-radius: 8px;">
+  <p><em>Figure 5. Configuration of the POST /events and GET /events Routes in the fcaj-driver-monitoring-api HTTP API, integrated with DriverEventWriter and DriverEventReader respectively.</em></p>
 </div>
 
 ---
 
-## 2. Cấu hình Cross-Origin Resource Sharing (CORS) trên API Gateway
+## 2. Configure Cross-Origin Resource Sharing (CORS) on API Gateway
 
-Trong FCAJ, giao diện React Dashboard được triển khai trên Amazon CloudFront với domain:
+In FCAJ, the React Dashboard is deployed through Amazon CloudFront using the following domain:
 
 `https://di8pw2yp8likv.cloudfront.net`
 
-Ngoài ra, trong quá trình phát triển và kiểm thử, giao diện Local cũng cần gọi API trực tiếp từ:
+Additionally, during development and testing, the local frontend environment needs to access the API directly from:
 
 `http://localhost:5173`
 
-Do giao diện và API Gateway sử dụng các domain khác nhau, trình duyệt áp dụng cơ chế **Cross-Origin Resource Sharing (CORS)** để kiểm soát các request giữa những nguồn khác nhau.
+Because the frontend and API Gateway use different domains, browsers apply the **Cross-Origin Resource Sharing (CORS)** mechanism to control requests between different origins.
 
-Đối với các request có phương thức hoặc header cần kiểm tra trước, trình duyệt có thể gửi **Preflight OPTIONS request** để xác nhận API có cho phép nguồn, HTTP method và header tương ứng hay không.
+For requests that require preflight validation, the browser may send a **Preflight OPTIONS request** to verify whether the API allows the requested origin, HTTP method, and headers.
 
-### Các bước cấu hình CORS
+### CORS Configuration Steps
 
-**Bước 1: Truy cập CORS**
+**Step 1: Access CORS Settings**
 
-- Mở API `fcaj-driver-monitoring-api` trong Amazon API Gateway.
-- Trong menu **Develop**, chọn **CORS**.
+- Open the `fcaj-driver-monitoring-api` API in Amazon API Gateway.
+- Under the **Develop** menu, select **CORS**.
 
-**Bước 2: Cấu hình CORS**
+**Step 2: Configure CORS Parameters**
 
-Thiết lập các thông số sau:
+Set the following parameters:
 
 | Configuration | Value |
 |---|---|
-| Access-Control-Allow-Origin | `*` hoặc khai báo các origin cụ thể |
-| Allowed Origins (nếu giới hạn) | `https://di8pw2yp8likv.cloudfront.net`, `http://localhost:5173` |
+| Access-Control-Allow-Origin | `*` or explicitly specified origins |
+| Allowed Origins (when restricted) | `https://di8pw2yp8likv.cloudfront.net`, `http://localhost:5173` |
 | Access-Control-Allow-Headers | `content-type`, `authorization`, `x-driver-id` |
 | Access-Control-Allow-Methods | `GET`, `POST`, `OPTIONS` |
 | Access-Control-Max-Age | `300` seconds |
 
-**Bước 3: Lưu cấu hình**
+**Step 3: Save the Configuration**
 
-- Kiểm tra lại các giá trị đã thiết lập.
-- Nhấn **Save** để lưu cấu hình CORS.
-- Nếu Stage không bật Auto-deploy, cần triển khai lại API để áp dụng thay đổi.
+- Review all configured values.
+- Click **Save** to apply the CORS configuration.
+- If Auto-deploy is disabled for the Stage, redeploy the API to apply the changes.
 
-Cấu hình này cho phép giao diện CloudFront và môi trường Local gửi request đến API Gateway theo các origin, method và header đã được cho phép.
+This configuration allows the CloudFront frontend and local development environment to send requests to API Gateway using the configured origins, methods, and headers.
 
 <div style="text-align: center; margin: 20px 0;">
-  <img src="/NguyenMinhPhuong_Workshop/images/11-api-gateway-cors.png" alt="Cấu hình CORS trên Amazon API Gateway" style="width: 92%; max-width: 1020px; border-radius: 8px;">
-  <p><em>Hình 6. Cấu hình CORS trên Amazon API Gateway để cho phép giao diện CloudFront và môi trường Local gửi request đến các endpoint của FCAJ.</em></p>
+  <img src="/NguyenMinhPhuong_Workshop/images/11-api-gateway-cors.png" alt="Amazon API Gateway CORS configuration" style="width: 92%; max-width: 1020px; border-radius: 8px;">
+  <p><em>Figure 6. CORS configuration on Amazon API Gateway to allow the CloudFront frontend and local development environment to send requests to FCAJ endpoints.</em></p>
 </div>
 
 ---
 
-## 3. Dịch vụ AWS 4: Amazon CloudWatch – Giám sát Logs, Metrics và CloudWatch Alarms
+## 3. AWS Service 4: Amazon CloudWatch – Monitor Logs, Metrics and CloudWatch Alarms
 
-Sau khi triển khai API Gateway và kết nối với hai hàm Lambda, hệ thống cần có cơ chế giám sát để phát hiện sớm các sự cố trong quá trình xử lý dữ liệu.
+After deploying API Gateway and connecting it to the two Lambda functions, the system needs a monitoring mechanism to detect potential issues during data processing.
 
-**Amazon CloudWatch** được sử dụng để theo dõi hoạt động của các hàm Lambda, lưu trữ nhật ký thực thi và thiết lập cảnh báo dựa trên các chỉ số quan trọng của AWS Lambda và API Gateway.
+**Amazon CloudWatch** is used to monitor Lambda function activity, store execution logs, and configure alarms based on important metrics from AWS Lambda and API Gateway.
 
-Trong FCAJ, việc giám sát tập trung vào ba khía cạnh:
+In FCAJ, monitoring focuses on three main areas:
 
-- **Execution Logs:** Theo dõi quá trình thực thi và thông tin lỗi của Lambda.
-- **Metrics:** Theo dõi số lượng lỗi, độ trễ và tình trạng xử lý request.
-- **CloudWatch Alarms:** Tự động phát cảnh báo khi các chỉ số vượt ngưỡng cấu hình.
+- **Execution Logs:** Track Lambda execution processes and error information.
+- **Metrics:** Monitor error counts, latency, and request processing status.
+- **CloudWatch Alarms:** Automatically trigger alerts when monitored metrics exceed configured thresholds.
 
-### A. Giám sát nhật ký thực thi bằng CloudWatch Log Groups
+### A. Monitor Execution Logs Using CloudWatch Log Groups
 
-Mỗi hàm AWS Lambda có một Log Group tương ứng trên Amazon CloudWatch Logs. Khi `DriverEventWriter` hoặc `DriverEventReader` được kích hoạt, Lambda tự động ghi các thông tin vận hành như:
+Each AWS Lambda function has a corresponding Log Group in Amazon CloudWatch Logs. Whenever `DriverEventWriter` or `DriverEventReader` is invoked, Lambda automatically records operational information such as:
 
-- `START RequestId`: Bắt đầu một lần thực thi Lambda.
-- Các thông tin được ghi bằng lệnh `print()` trong mã nguồn.
-- `END RequestId`: Kết thúc lần thực thi.
-- `REPORT`: Thông tin tổng kết như `Duration`, `Billed Duration`, `Max Memory Used`.
+- `START RequestId`: Indicates the beginning of a Lambda invocation.
+- Information explicitly written through `print()` statements in the source code.
+- `END RequestId`: Indicates the end of the invocation.
+- `REPORT`: Execution summary, including `Duration`, `Billed Duration`, and `Max Memory Used`.
 
-Hai Log Group được sử dụng trong FCAJ:
+The two Log Groups used in FCAJ are:
 
 | Lambda Function | CloudWatch Log Group |
 |---|---|
 | `DriverEventWriter` | `/aws/lambda/DriverEventWriter` |
 | `DriverEventReader` | `/aws/lambda/DriverEventReader` |
 
-**Các bước kiểm tra Log Groups:**
+**Steps to Inspect Log Groups:**
 
-1. Mở **Amazon CloudWatch** trên AWS Console.
-2. Chọn **Logs** → **Log groups**.
-3. Tìm kiếm `/aws/lambda/DriverEventWriter`.
-4. Mở Log Group và chọn Log Stream mới nhất.
-5. Kiểm tra các thông tin thực thi và lỗi phát sinh.
-6. Thực hiện tương tự với `/aws/lambda/DriverEventReader`.
+1. Open **Amazon CloudWatch** in the AWS Console.
+2. Navigate to **Logs** → **Log groups**.
+3. Search for `/aws/lambda/DriverEventWriter`.
+4. Open the Log Group and select the latest Log Stream.
+5. Inspect execution information and any errors.
+6. Repeat the same process for `/aws/lambda/DriverEventReader`.
 
-Thông qua các nhật ký này, có thể xác định thời gian thực thi, mức sử dụng bộ nhớ và nguyên nhân lỗi khi Lambda không xử lý được request.
+These logs help identify execution duration, memory usage, and potential causes of failures when Lambda cannot process a request successfully.
 
 <div style="text-align: center; margin: 20px 0;">
-  <img src="/NguyenMinhPhuong_Workshop/images/14-cloudwatch-logs.png" alt="CloudWatch Log Groups giám sát hai hàm AWS Lambda" style="width: 92%; max-width: 1020px; border-radius: 8px;">
-  <p><em>Hình 7. Giám sát các Log Group /aws/lambda/DriverEventWriter và /aws/lambda/DriverEventReader trên Amazon CloudWatch.</em></p>
+  <img src="/NguyenMinhPhuong_Workshop/images/14-cloudwatch-logs.png" alt="CloudWatch Log Groups monitoring two AWS Lambda functions" style="width: 92%; max-width: 1020px; border-radius: 8px;">
+  <p><em>Figure 7. Monitoring the /aws/lambda/DriverEventWriter and /aws/lambda/DriverEventReader Log Groups in Amazon CloudWatch.</em></p>
 </div>
 
-### B. Thiết lập CloudWatch Alarms – Cảnh báo vận hành tự động
+### B. Configure CloudWatch Alarms – Automated Operational Alerts
 
-Bên cạnh việc ghi nhật ký, FCAJ sử dụng **CloudWatch Alarms** để theo dõi các chỉ số quan trọng và phát hiện sớm những vấn đề trong luồng xử lý Cloud.
+In addition to execution logging, FCAJ uses **CloudWatch Alarms** to monitor important metrics and detect potential issues in the Cloud processing pipeline.
 
-Ba CloudWatch Alarms được cấu hình như sau:
+Three CloudWatch Alarms are configured as follows:
 
-| CloudWatch Alarm | Namespace / Metric | Điều kiện kích hoạt | Ý nghĩa vận hành |
+| CloudWatch Alarm | Namespace / Metric | Trigger Condition | Operational Purpose |
 |---|---|---|---|
-| `FCAJ-Lambda-Writer-Errors-Alarm` | `AWS/Lambda` → `Errors` (`DriverEventWriter`) | `Errors >= 1` trong 1 phút, 1/1 datapoint | Phát hiện khi Lambda Writer gặp lỗi trong quá trình lưu sự kiện vào DynamoDB |
-| `FCAJ-APIGW-5XX-ServerError-Alarm` | `AWS/ApiGateway` → `5xx` (`ApiId: o0ffwvi2v5`) | `5xx > 0` trong 5 phút | Phát hiện lỗi phía máy chủ hoặc lỗi tích hợp trong quá trình xử lý request |
-| `FCAJ-APIGW-Latency-High-Alarm` | `AWS/ApiGateway` → `Latency` (p95) | p95 Latency > 1500 ms trong 5 phút | Phát hiện độ trễ API tăng cao, ảnh hưởng đến thời gian đồng bộ dữ liệu Cloud |
+| `FCAJ-Lambda-Writer-Errors-Alarm` | `AWS/Lambda` → `Errors` (`DriverEventWriter`) | `Errors >= 1` within 1 minute, 1/1 datapoint | Detects when the Writer function encounters an error while storing events in DynamoDB |
+| `FCAJ-APIGW-5XX-ServerError-Alarm` | `AWS/ApiGateway` → `5xx` (`ApiId: o0ffwvi2v5`) | `5xx > 0` within 5 minutes | Detects server-side errors or integration failures during request processing |
+| `FCAJ-APIGW-Latency-High-Alarm` | `AWS/ApiGateway` → `Latency` (p95) | p95 Latency > 1500 ms within 5 minutes | Detects increased API latency that may affect Cloud synchronization time |
 
-**Giải thích các chỉ số giám sát:**
+**Explanation of Monitoring Metrics:**
 
-- **Lambda Errors:** Đếm số lần thực thi Lambda kết thúc với lỗi. Chỉ số này giúp phát hiện sự cố trong quá trình xử lý và ghi dữ liệu.
-- **API Gateway 5xx:** Theo dõi các phản hồi lỗi phía máy chủ, có thể liên quan đến lỗi tích hợp Lambda hoặc sự cố xử lý request.
-- **API Gateway Latency (p95):** Theo dõi phân vị thứ 95 của độ trễ API. Khi p95 vượt 1500 ms, phần lớn request có thời gian phản hồi cao hơn mức mong muốn.
+- **Lambda Errors:** Counts the number of Lambda invocations that end with an error. This metric helps identify failures during event processing and data storage.
+- **API Gateway 5xx:** Monitors server-side error responses, which may be associated with Lambda integration failures or request processing issues.
+- **API Gateway Latency (p95):** Measures the 95th percentile of API response latency. When p95 exceeds 1500 ms, a significant portion of requests may be experiencing higher-than-expected response times.
 
-#### Các bước tạo CloudWatch Alarm trên AWS Console
+#### Steps to Create CloudWatch Alarms Using AWS Console
 
-**Bước 1: Truy cập CloudWatch Alarms**
+**Step 1: Access CloudWatch Alarms**
 
-- Mở **Amazon CloudWatch**.
-- Chọn **Alarms** → **All alarms**.
-- Nhấn **Create alarm**.
+- Open **Amazon CloudWatch**.
+- Select **Alarms** → **All alarms**.
+- Click **Create alarm**.
 
-**Bước 2: Chọn Metric**
+**Step 2: Select a Metric**
 
-- Nhấn **Select metric**.
-- Chọn đúng Namespace tương ứng:
-  - `AWS/Lambda` cho chỉ số Lambda Errors.
-  - `AWS/ApiGateway` cho các chỉ số API Gateway.
-- Chọn Metric và Dimension tương ứng với hàm Lambda hoặc API ID.
-- Nhấn **Select metric** để tiếp tục.
+- Click **Select metric**.
+- Choose the appropriate Namespace:
+  - `AWS/Lambda` for Lambda Errors.
+  - `AWS/ApiGateway` for API Gateway metrics.
+- Select the relevant Metric and Dimension for the Lambda function or API ID.
+- Click **Select metric** to continue.
 
-**Bước 3: Cấu hình điều kiện**
+**Step 3: Configure Alarm Conditions**
 
-Thiết lập Statistic, Period, Threshold và Evaluation periods theo bảng cấu hình ba Alarm ở trên.
+Configure Statistic, Period, Threshold, and Evaluation periods according to the three Alarm definitions above.
 
-Đối với Alarm độ trễ p95, chọn thống kê phân vị **p95** thay vì chỉ sử dụng Average để theo dõi các request có độ trễ cao.
+For the latency Alarm, select the **p95 percentile** statistic instead of relying only on Average, so that requests with higher latency can be monitored.
 
-**Bước 4: Đặt tên và tạo Alarm**
+**Step 4: Name and Create the Alarms**
 
-Đặt tên theo đúng quy ước:
+Use the following naming convention:
 
 - `FCAJ-Lambda-Writer-Errors-Alarm`
 - `FCAJ-APIGW-5XX-ServerError-Alarm`
 - `FCAJ-APIGW-Latency-High-Alarm`
 
-Sau khi kiểm tra cấu hình, nhấn **Create alarm** để hoàn tất. Có thể cấu hình thêm Amazon SNS làm Alarm action nếu cần gửi thông báo đến email hoặc các hệ thống nhận cảnh báo khác.
+Review the configuration and click **Create alarm** to complete the process. Amazon SNS can also be configured as an Alarm action when notifications through email or other notification systems are required.
 
-#### Ví dụ tạo Lambda Error Alarm bằng AWS CLI
+#### Example: Create a Lambda Error Alarm Using AWS CLI
 
-Có thể sử dụng AWS CLI để tạo Alarm theo dõi lỗi của hàm `DriverEventWriter`:
+AWS CLI can be used to create an Alarm that monitors errors from the `DriverEventWriter` function:
 
 ```bash
 aws cloudwatch put-metric-alarm \
@@ -236,43 +236,43 @@ aws cloudwatch put-metric-alarm \
   --region ap-southeast-1
 ```
 
-Lệnh trên tạo Alarm với chu kỳ đánh giá 60 giây. Khi tổng số lỗi của `DriverEventWriter` đạt từ 1 lỗi trở lên trong một chu kỳ đánh giá, Alarm chuyển sang trạng thái `ALARM`.
+This command creates an Alarm with a 60-second evaluation period. When the total number of errors from `DriverEventWriter` reaches or exceeds one during an evaluation period, the Alarm transitions to the `ALARM` state.
 
 ---
 
-## 4. Kết quả triển khai và vai trò trong kiến trúc FCAJ
+## 4. Deployment Results and Role in the FCAJ Architecture
 
-Sau khi hoàn thành cấu hình Amazon API Gateway và Amazon CloudWatch, hệ thống đã có cổng giao tiếp HTTPS và cơ chế giám sát các thành phần Serverless.
+After completing the Amazon API Gateway and Amazon CloudWatch configurations, the system has an HTTPS communication layer and a monitoring mechanism for its Serverless components.
 
-**Kết quả triển khai:**
+**Deployment Results:**
 
-- Tạo thành công HTTP API `fcaj-driver-monitoring-api` tại Region `ap-southeast-1`.
-- Cấu hình Route `POST /events` tích hợp với Lambda `DriverEventWriter`.
-- Cấu hình Route `GET /events` tích hợp với Lambda `DriverEventReader`.
-- Sử dụng Stage `$default` với Auto-deploy.
-- Cấu hình CORS cho phép giao diện CloudFront và môi trường Local truy cập API theo các origin, method và header được khai báo.
-- Kiểm tra CloudWatch Log Groups của hai hàm Lambda.
-- Xây dựng ba CloudWatch Alarms theo dõi Lambda Errors, API Gateway 5xx và API Gateway Latency.
+- Successfully created the `fcaj-driver-monitoring-api` HTTP API in the `ap-southeast-1` Region.
+- Configured the `POST /events` Route and integrated it with the `DriverEventWriter` Lambda function.
+- Configured the `GET /events` Route and integrated it with the `DriverEventReader` Lambda function.
+- Used the `$default` Stage with Auto-deploy enabled.
+- Configured CORS to allow the CloudFront frontend and local development environment to access the API using the specified origins, methods, and headers.
+- Inspected the CloudWatch Log Groups of both Lambda functions.
+- Defined three CloudWatch Alarms to monitor Lambda Errors, API Gateway 5xx errors, and API Gateway Latency.
 
-**Vai trò của các dịch vụ trong luồng xử lý FCAJ:**
+**Role of Each Service in the FCAJ Processing Flow:**
 
-| Thành phần | Vai trò |
+| Component | Responsibility |
 |---|---|
-| Amazon API Gateway | Tiếp nhận HTTP request từ Edge và React Dashboard |
-| `POST /events` | Chuyển dữ liệu sự kiện đến `DriverEventWriter` |
-| `GET /events` | Chuyển yêu cầu truy vấn đến `DriverEventReader` |
-| Amazon CloudWatch Logs | Lưu nhật ký thực thi và thông tin lỗi của Lambda |
-| Amazon CloudWatch Alarms | Phát hiện các chỉ số vượt ngưỡng giám sát |
+| Amazon API Gateway | Receives HTTP requests from the Edge device and React Dashboard |
+| `POST /events` | Forwards event data to `DriverEventWriter` |
+| `GET /events` | Forwards data retrieval requests to `DriverEventReader` |
+| Amazon CloudWatch Logs | Stores Lambda execution logs and error information |
+| Amazon CloudWatch Alarms | Detects monitored metrics that exceed configured thresholds |
 
-**Luồng xử lý tổng thể:**
+**Overall Processing Flow:**
 
-1. Thiết bị Edge phát hiện hành vi bất thường và tạo sự kiện giám sát.
-2. Dữ liệu được gửi qua HTTPS đến API Gateway bằng `POST /events`.
-3. API Gateway chuyển request đến `DriverEventWriter`.
-4. Lambda Writer lưu sự kiện vào DynamoDB.
-5. React Dashboard gọi `GET /events` để truy vấn lịch sử sự kiện.
-6. API Gateway chuyển request đến `DriverEventReader`.
-7. Lambda Reader đọc dữ liệu từ DynamoDB và trả JSON về giao diện.
-8. CloudWatch ghi nhận nhật ký thực thi và theo dõi các chỉ số vận hành của hệ thống.
+1. The Edge device detects abnormal driving behavior and generates a monitoring event.
+2. The event data is sent over HTTPS to API Gateway through `POST /events`.
+3. API Gateway forwards the request to `DriverEventWriter`.
+4. The Writer function stores the event in DynamoDB.
+5. The React Dashboard calls `GET /events` to retrieve event history.
+6. API Gateway forwards the request to `DriverEventReader`.
+7. The Reader function retrieves data from DynamoDB and returns JSON to the frontend.
+8. CloudWatch records execution logs and monitors operational metrics across the system.
 
-**Kết luận:** Việc triển khai Amazon API Gateway và Amazon CloudWatch hoàn thiện lớp giao tiếp và giám sát của kiến trúc Serverless FCAJ. API Gateway giúp kết nối thiết bị Edge, các hàm Lambda và React Dashboard thông qua các endpoint HTTPS. CloudWatch cung cấp nhật ký và cảnh báo để hỗ trợ theo dõi, phát hiện và xử lý sự cố trong quá trình vận hành hệ thống.
+**Conclusion:** Implementing Amazon API Gateway and Amazon CloudWatch completes the communication and monitoring layers of the FCAJ Serverless architecture. API Gateway connects the Edge device, Lambda functions, and React Dashboard through HTTPS endpoints. CloudWatch provides logs and alarms to support system monitoring, issue detection, and operational troubleshooting.
