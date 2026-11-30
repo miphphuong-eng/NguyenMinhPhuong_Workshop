@@ -5,7 +5,7 @@ weight: 2
 chapter: false
 pre: "<b> 5.2. </b>"
 ---
-Trước khi triển khai và kiểm thử **FCAJ – Driver Drowsiness & Distraction Detection System**, chúng ta cần chuẩn bị môi trường phát triển cho cả **Flow 1 (Local Edge AI)** và **Flow 2 (AWS Serverless Cloud)**. Quá trình này bao gồm kiểm tra các công cụ runtime cục bộ, clone mã nguồn dự án, xác minh các model AI đã huấn luyện trước, cài đặt thư viện cần thiết và cấu hình tài khoản AWS tại khu vực **Asia Pacific (Singapore) – `ap-southeast-1`**.
+Trước khi triển khai và kiểm thử **FCAJ – Driver Drowsiness & Distraction Detection System**, chúng ta cần chuẩn bị môi trường phát triển cho cả **Flow 1 (Local Edge AI)** và **Flow 2 (AWS Serverless Cloud)**. Quá trình này bao gồm kiểm tra các công cụ runtime cục bộ, clone mã nguồn dự án, xác minh các model AI đã huấn luyện trước, cài đặt các thư viện cần thiết và chuẩn bị tài khoản AWS tại khu vực **Asia Pacific (Singapore) – `ap-southeast-1`**.
 
 ---
 
@@ -57,7 +57,7 @@ ls -la
 
 Workspace bao gồm sáu thư mục chính và các script hỗ trợ khởi chạy tự động:
 
-- **`backend/`**: Chứa FastAPI Server, bộ xử lý quy tắc theo thời gian `DriverStateEngine`, dịch vụ khôi phục OTP qua Gmail SMTP và cầu nối đồng bộ dữ liệu với AWS DynamoDB.
+- **`backend/`**: Chứa FastAPI Server, bộ xử lý quy tắc theo thời gian `DriverStateEngine` và cầu nối đồng bộ dữ liệu với AWS DynamoDB.
 - **`models/`**: Lưu trữ các trọng số mô hình đã huấn luyện trước của **MediaPipe Face Landmarker** và **MobileNetV3-Small**.
 - **`src/`**: Chứa các module trích xuất đặc trưng không gian (**EAR**, **MAR**, **3D Head Pose** và `EyeROIPreprocessorV2`).
 - **`data/`**: Lưu cấu hình hiệu chuẩn tư thế đầu trung tính (`calibration/head_pose.json`), tài khoản người dùng (`users.json`), log phiên nghiên cứu dạng CSV (`features/`) và bộ đệm sự kiện ngoại tuyến (`driver_events.json`).
@@ -86,7 +86,7 @@ dir /s "C:\Users\MINH PHUONG\FCAJ_HANDOVER_final\models"
 
 ---
 
-## 4. Cài đặt Python, Node.js Dependencies và cấu hình `.env`
+## 4. Cài đặt Python và Node.js Dependencies
 
 ### 4.1. Cài đặt các thư viện Backend và Frontend
 
@@ -107,30 +107,21 @@ npm install
   <p><em>Hình 4 - Cài đặt các thư viện Python cần thiết (FastAPI, PyTorch, MediaPipe, OpenCV, Uvicorn) cho môi trường Local Edge.</em></p>
 </div>
 
-### 4.2. Cấu hình Environment Variables (`.env`)
+### 4.2. Kiểm tra quá trình cài đặt
 
-**1. Backend `.env` (Thư mục gốc)**
+Sau khi cài đặt dependencies, kiểm tra các thư viện Python đã có sẵn:
 
-Cấu hình thông tin Gmail SMTP để gửi mã OTP gồm 6 chữ số phục vụ chức năng khôi phục mật khẩu:
-
-```env
-SMTP_HOST=smtp.gmail.com
-SMTP_PORT=587
-SMTP_USER=your_email@gmail.com
-SMTP_PASSWORD=your_16_digit_app_password
+```bash
+pip list
 ```
 
-**2. Frontend `fcaj-driver-monitoring/.env`**
+Tại thư mục Frontend, kiểm tra các npm packages đã được cài đặt:
 
-Cấu hình kết nối Web Client đến endpoint AWS API Gateway tại Singapore (`ap-southeast-1`):
-
-```env
-VITE_API_BASE_URL=https://o0ffwvi2v5.execute-api.ap-southeast-1.amazonaws.com
-VITE_DEFAULT_DRIVER_ID=driver-01
-VITE_AWS_REGION=ap-southeast-1
+```bash
+npm list --depth=0
 ```
 
-**Lưu ý:** Thay thông tin Gmail mẫu bằng App Password thực tế của bạn. Chỉ lưu thông tin xác thực trong file `.env` cục bộ và tuyệt đối không commit các thông tin này lên GitHub Repository công khai.
+Nếu các lệnh chạy hoàn tất mà không xuất hiện lỗi, những dependencies chính của Python Backend và React Frontend đã sẵn sàng cho các bước triển khai tiếp theo.
 
 ---
 
@@ -146,6 +137,6 @@ VITE_AWS_REGION=ap-southeast-1
 ### Tổng quan dịch vụ AWS và các yêu cầu bảo mật
 
 - **Sáu dịch vụ AWS cần triển khai trong Flow 2:** **Amazon DynamoDB**, **AWS Lambda** (kết hợp **AWS IAM Execution Roles**), **Amazon API Gateway**, **Amazon S3**, **Amazon CloudFront** và **Amazon CloudWatch**.
-- **Các nguyên tắc bảo mật:** Áp dụng IAM Least Privilege, sử dụng HTTPS thông qua CloudFront để hỗ trợ quyền truy cập camera và âm thanh của trình duyệt, bảo vệ thông tin bí mật trong file `.env` và chỉ truyền **JSON metadata** (khoảng 220 bytes/event) nhằm bảo vệ quyền riêng tư của người lái.
+- **Các nguyên tắc bảo mật:** Áp dụng IAM Least Privilege, sử dụng HTTPS thông qua CloudFront để hỗ trợ quyền truy cập camera và âm thanh của trình duyệt, đồng thời chỉ truyền **JSON metadata** (khoảng 220 bytes/event) nhằm bảo vệ quyền riêng tư của người lái.
 
 Sau khi hoàn tất kiểm tra các điều kiện cần thiết cho môi trường Local và Cloud, chúng ta đã sẵn sàng chuyển sang **Mục 5.3** để khởi chạy và kiểm thử **Flow 1 – Local Edge AI**.
