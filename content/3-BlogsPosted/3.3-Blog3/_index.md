@@ -39,6 +39,13 @@ With Universal Targets, EventBridge Scheduler can invoke more than 6,000 API ope
   <p><em>Figure 1 - Illustration of how Amazon EventBridge Scheduler creates schedules and triggers target services on AWS.</em></p>
 </div>
 
+<div style="text-align: center; margin: 20px 0;">
+  <img src="/NguyenMinhPhuong_Workshop/images/evidenblog3.png"
+       alt="Blog 3 Evidence"
+       style="width: 90%; max-width: 850px; border-radius: 8px;">
+  <p><em>Figure 2 - Evidence of Blog 3 publication</em></p>
+</div>
+
 ### 2. Scheduling Types in EventBridge Scheduler
 
 One of the most useful features of EventBridge Scheduler is its support for different scheduling types, allowing developers to choose the option that best fits their application requirements.
