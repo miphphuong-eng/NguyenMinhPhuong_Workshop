@@ -1,59 +1,59 @@
 
 ---
-title: "Dọn dẹp tài nguyên"
+title: "Clean up resources"
 date: 2026-11-29
 weight: 6
 chapter: false
 pre: "<b> 5.6. </b>"
 ---
 
-Sau khi đã hoàn tất triển khai, kiểm thử và nghiệm thu báo cáo dự án **FCAJ – Driver Drowsiness & Distraction Detection System**, nếu bạn không còn nhu cầu duy trì môi trường Demo trên AWS, hãy thực hiện dọn dẹp các tài nguyên theo đúng trình tự dưới đây để đảm bảo **không phát sinh chi phí lưu trữ hoặc duy trì không cần thiết** trên tài khoản AWS.
+Once you have completed the deployment, testing, and final evaluation of the **FCAJ – Driver Drowsiness & Distraction Detection System**, follow the teardown sequence below if you no longer need the live cloud environment. This helps prevent unnecessary storage and operational charges on your AWS account.
 
 {{% notice warning %}}
-**Lưu ý quan trọng trước khi xóa:**
+**Important Note Before Deleting:**
 
-Nếu báo cáo thực tập của bạn vẫn đang trong thời gian chấm điểm hoặc thuyết trình bảo vệ, **KHÔNG thực hiện bước xóa này** để giảng viên và hội đồng có thể truy cập trực tiếp đường dẫn Demo Live tại:
+If your internship report or workshop submission is currently under review by instructors or evaluators, **DO NOT delete these resources yet** so reviewers can access the live demo at:
 
 - **CloudFront:** https://di8pw2yp8likv.cloudfront.net
 - **API Gateway:** https://o0ffwvi2v5.execute-api.ap-southeast-1.amazonaws.com
 
-Ngoài ra, vì các dịch vụ AWS trong dự án sử dụng mô hình **Serverless On-Demand / Free Tier**, chi phí khi không có lượt truy cập có thể rất thấp. Tuy nhiên, vẫn có thể phát sinh chi phí từ tài nguyên lưu trữ, log, request hoặc các cấu hình đang hoạt động.
+Since the AWS services in this architecture use **Serverless On-Demand / Free Tier** pricing, idle costs may be very low. However, charges may still occur from storage, logs, requests, or other active configurations.
 {{% /notice %}}
 
 ---
 
-## Thứ tự dọn dẹp chuẩn (Top-Down Teardown)
+## Recommended Top-Down Teardown Sequence
 
-Để tránh lỗi phụ thuộc tài nguyên (ví dụ: không thể xóa S3 Bucket khi chưa làm rỗng file, hoặc CloudFront vẫn đang liên kết với S3), chúng ta thực hiện dọn dẹp theo thứ tự từ tầng phân phối bên ngoài vào tầng cơ sở dữ liệu bên trong (**Top-Down**):
+To prevent resource dependency conflicts (such as attempting to delete a non-empty S3 bucket or removing an S3 origin while CloudFront is still attached), remove the resources in a **Top-Down order**:
 
-| Bước | Dịch vụ AWS / Môi trường | Tên tài nguyên cần dọn dẹp | Lưu ý quan trọng |
+| Step | AWS Service / Environment | Target Resource to Remove | Key Requirement |
 |---|---|---|---|
-| **Bước 1** | **Amazon CloudFront** | Distribution `E1KN2MX5SSCDN2` | Phải chọn **Disable** trước, đợi trạng thái chuyển sang `Deployed` rồi mới nhấn **Delete** |
-| **Bước 2** | **Amazon S3** | Bucket `fcaj-driver-monitoring-phuong2026` | Phải chọn **Empty** trước khi nhấn **Delete bucket** |
-| **Bước 3** | **Amazon API Gateway** | HTTP API `fcaj-driver-monitoring-api` (`o0ffwvi2v5`) | Xóa HTTP API sẽ gỡ bỏ các Route `/events` và cấu hình CORS |
-| **Bước 4** | **AWS Lambda & IAM** | `DriverEventWriter`, `DriverEventReader` và IAM Roles | Xóa hai hàm Lambda, sau đó kiểm tra và xóa Execution Roles tương ứng |
-| **Bước 5** | **Amazon DynamoDB** | Bảng `DriverMonitoringEvents` | Kiểm tra và xóa các CloudWatch Alarms liên quan nếu có |
-| **Bước 6** | **Amazon CloudWatch** | Log Groups `/aws/lambda/DriverEvent*` và Alarms | Xóa các nhóm log và cảnh báo `FCAJ-*` không còn sử dụng |
-| **Bước 7** | **Local Edge Device** | `uvicorn` (Port 8000) và `vite` (Port 5173) | Đóng Terminal để giải phóng Webcam, RAM và CPU |
+| **Step 1** | **Amazon CloudFront** | Distribution `E1KN2MX5SSCDN2` | Disable first, wait until status reaches `Deployed`, then click **Delete** |
+| **Step 2** | **Amazon S3** | Bucket `fcaj-driver-monitoring-phuong2026` | Empty all objects before clicking **Delete bucket** |
+| **Step 3** | **Amazon API Gateway** | HTTP API `fcaj-driver-monitoring-api` (`o0ffwvi2v5`) | Deleting the HTTP API removes its `/events` routes and CORS configuration |
+| **Step 4** | **AWS Lambda & IAM** | `DriverEventWriter`, `DriverEventReader` and IAM Roles | Delete both Lambda functions, then check and remove their associated Execution Roles |
+| **Step 5** | **Amazon DynamoDB** | Table `DriverMonitoringEvents` | Check and delete associated CloudWatch alarms if necessary |
+| **Step 6** | **Amazon CloudWatch** | Log Groups `/aws/lambda/DriverEvent*` and Alarms | Delete unused log groups and `FCAJ-*` alarms |
+| **Step 7** | **Local Edge Device** | `uvicorn` (Port 8000) and `vite` (Port 5173) | Close terminal sessions to release the webcam, RAM, and CPU |
 
 ---
 
-## 1. Vô hiệu hóa và xóa Amazon CloudFront Distribution
+## 1. Disabling and Deleting the Amazon CloudFront Distribution
 
-1. Mở **Amazon CloudFront Console** → Chọn Distribution **`E1KN2MX5SSCDN2`** (`di8pw2yp8likv.cloudfront.net`).
-2. Nhấn nút **Disable** ở góc trên bên phải → Xác nhận **Disable**.
-3. Đợi cho đến khi trạng thái triển khai hiển thị `Deployed` và trạng thái phân phối là `Disabled`.
-4. Chọn lại Distribution **`E1KN2MX5SSCDN2`** → Nhấn **Delete** → Xác nhận **Delete**.
+1. Open the **Amazon CloudFront Console** → Select Distribution **`E1KN2MX5SSCDN2`** (`di8pw2yp8likv.cloudfront.net`).
+2. Click **Disable** in the top-right corner → Confirm **Disable**.
+3. Wait until the deployment status shows `Deployed` and the distribution state is `Disabled`.
+4. Select Distribution **`E1KN2MX5SSCDN2`** again → Click **Delete** → Confirm **Delete**.
 
 ---
 
-## 2. Làm rỗng (Empty) và xóa Amazon S3 Bucket
+## 2. Emptying and Deleting the Amazon S3 Bucket
 
-1. Mở **Amazon S3 Console** (`ap-southeast-1`) → Chọn Bucket **`fcaj-driver-monitoring-phuong2026`**.
-2. Nhấn nút **Empty** → Nhập cụm từ xác nhận `permanently delete` → Nhấn **Empty** để xóa toàn bộ các file tĩnh trong thư mục `dist/`.
-3. Quay lại danh sách **Buckets**, chọn **`fcaj-driver-monitoring-phuong2026`** → Nhấn **Delete** → Nhập tên bucket để xác nhận xóa hoàn toàn.
+1. Open the **Amazon S3 Console** (`ap-southeast-1`) → Select the bucket **`fcaj-driver-monitoring-phuong2026`**.
+2. Click **Empty** → Type `permanently delete` → Click **Empty** to remove all compiled static assets in the `dist/` directory.
+3. Return to the **Buckets** list, select **`fcaj-driver-monitoring-phuong2026`** → Click **Delete** → Enter the bucket name to confirm deletion.
 
-Hoặc thực hiện nhanh bằng lệnh **AWS CLI**:
+Alternatively, force-remove the bucket and its contents in one command via **AWS CLI**:
 
 ```bash
 aws s3 rb s3://fcaj-driver-monitoring-phuong2026 --force --region ap-southeast-1
@@ -61,12 +61,12 @@ aws s3 rb s3://fcaj-driver-monitoring-phuong2026 --force --region ap-southeast-1
 
 ---
 
-## 3. Xóa Amazon API Gateway HTTP API (`fcaj-driver-monitoring-api`)
+## 3. Deleting the Amazon API Gateway HTTP API (`fcaj-driver-monitoring-api`)
 
-1. Mở **Amazon API Gateway Console** (`ap-southeast-1`) → Chọn API **`fcaj-driver-monitoring-api`** (`ID: o0ffwvi2v5`).
-2. Chọn API cần xóa → Nhấn **Delete** → Xác nhận thao tác xóa.
+1. Open the **Amazon API Gateway Console** (`ap-southeast-1`) → Select API **`fcaj-driver-monitoring-api`** (`ID: o0ffwvi2v5`).
+2. Select the API → Click **Delete** → Confirm the deletion.
 
-Lệnh tương đương trên **AWS CLI**:
+Equivalent **AWS CLI** command:
 
 ```bash
 aws apigatewayv2 delete-api --api-id o0ffwvi2v5 --region ap-southeast-1
@@ -74,14 +74,14 @@ aws apigatewayv2 delete-api --api-id o0ffwvi2v5 --region ap-southeast-1
 
 ---
 
-## 4. Xóa hai hàm AWS Lambda và IAM Execution Roles
+## 4. Deleting the AWS Lambda Functions and IAM Execution Roles
 
-1. Mở **AWS Lambda Console** (`ap-southeast-1`) → Chọn mục **Functions**.
-2. Chọn hai hàm **`DriverEventWriter`** và **`DriverEventReader`** → Nhấn **Actions** → **Delete** → Xác nhận xóa.
-3. Mở **AWS IAM Console** → Chọn **Roles**.
-4. Tìm các Execution Role tương ứng với hai hàm Lambda (`DriverEventWriter-role-*`, `DriverEventReader-role-*`) → Kiểm tra các tài nguyên đang sử dụng Role → Chọn **Delete** nếu không còn được sử dụng.
+1. Open the **AWS Lambda Console** (`ap-southeast-1`) → Navigate to **Functions**.
+2. Select **`DriverEventWriter`** and **`DriverEventReader`** → Click **Actions** → **Delete** → Confirm the deletion.
+3. Open the **AWS IAM Console** → Navigate to **Roles**.
+4. Search for the associated Lambda Execution Roles (`DriverEventWriter-role-*`, `DriverEventReader-role-*`). Check whether they are still used by other resources, then click **Delete** if they are no longer needed.
 
-Lệnh xóa nhanh hai hàm Lambda bằng **AWS CLI**:
+Equivalent **AWS CLI** commands:
 
 ```bash
 aws lambda delete-function --function-name DriverEventWriter --region ap-southeast-1
@@ -91,14 +91,14 @@ aws lambda delete-function --function-name DriverEventReader --region ap-southea
 
 ---
 
-## 5. Xóa bảng Amazon DynamoDB `DriverMonitoringEvents`
+## 5. Deleting the Amazon DynamoDB `DriverMonitoringEvents` Table
 
-1. Mở **Amazon DynamoDB Console** (`ap-southeast-1`) → Chọn **Tables**.
-2. Chọn bảng **`DriverMonitoringEvents`** → Nhấn **Delete**.
-3. Nếu xuất hiện tùy chọn **Delete all CloudWatch alarms for DriverMonitoringEvents**, hãy tích chọn nếu bạn muốn xóa các cảnh báo liên quan.
-4. Nhập `confirm` và xác nhận thao tác xóa.
+1. Open the **Amazon DynamoDB Console** (`ap-southeast-1`) → Navigate to **Tables**.
+2. Select **`DriverMonitoringEvents`** → Click **Delete**.
+3. If the option **Delete all CloudWatch alarms for DriverMonitoringEvents** appears, check it if you want to remove the associated alarms.
+4. Type `confirm` and confirm the deletion.
 
-Lệnh tương đương trên **AWS CLI**:
+Equivalent **AWS CLI** command:
 
 ```bash
 aws dynamodb delete-table --table-name DriverMonitoringEvents --region ap-southeast-1
@@ -106,14 +106,14 @@ aws dynamodb delete-table --table-name DriverMonitoringEvents --region ap-southe
 
 ---
 
-## 6. Xóa Amazon CloudWatch Log Groups và CloudWatch Alarms
+## 6. Deleting Amazon CloudWatch Log Groups and Alarms
 
-1. Mở **Amazon CloudWatch Console** (`ap-southeast-1`).
+1. Open the **Amazon CloudWatch Console** (`ap-southeast-1`).
 
-   - Vào **Logs** → **Log groups** → Chọn `/aws/lambda/DriverEventWriter` và `/aws/lambda/DriverEventReader` → Nhấn **Actions** → **Delete log group(s)**.
-   - Vào **Alarms** → **All alarms** → Chọn các cảnh báo `FCAJ-*` → Nhấn **Actions** → **Delete**.
+   - Go to **Logs** → **Log groups** → Select `/aws/lambda/DriverEventWriter` and `/aws/lambda/DriverEventReader` → Click **Actions** → **Delete log group(s)**.
+   - Go to **Alarms** → **All alarms** → Select the `FCAJ-*` alarms → Click **Actions** → **Delete**.
 
-Lệnh tương đương trên **AWS CLI**:
+Equivalent **AWS CLI** commands:
 
 ```bash
 aws logs delete-log-group --log-group-name "/aws/lambda/DriverEventWriter" --region ap-southeast-1
@@ -123,18 +123,18 @@ aws logs delete-log-group --log-group-name "/aws/lambda/DriverEventReader" --reg
 
 ---
 
-## 7. Dừng các tiến trình Local Edge AI trên máy tính cá nhân
+## 7. Stopping Local Edge AI Processes on the Workstation
 
-Tại máy tính Local Edge, nhấn tổ hợp phím **`Ctrl + C`** trên hai cửa sổ Command Prompt đang chạy Backend (`Port 8000`) và Frontend (`Port 5173`).
+On your local Edge workstation, press **`Ctrl + C`** in the two Command Prompt windows running the Backend (`Port 8000`) and Frontend (`Port 5173`).
 
-Nếu cần dừng tiến trình Backend bằng Windows Command Prompt, có thể sử dụng:
+If you need to terminate the Backend process using Windows Command Prompt, run:
 
 ```cmd
 taskkill /F /IM uvicorn.exe /T
 ```
 
-Đối với Frontend Vite, sử dụng `Ctrl + C` tại Terminal đang chạy Frontend để kết thúc tiến trình.
+For the Vite Frontend, press `Ctrl + C` in the Terminal running the development server to stop the process.
 
 ---
 
-Chúc mừng bạn đã hoàn thành toàn bộ bài thực hành triển khai hệ thống **FCAJ – Hybrid Edge AI & AWS Serverless Driver Drowsiness and Distraction Monitoring System**!
+Congratulations! You have completed the entire **FCAJ – Hybrid Edge AI & AWS Serverless Driver Drowsiness and Distraction Monitoring System** workshop!
