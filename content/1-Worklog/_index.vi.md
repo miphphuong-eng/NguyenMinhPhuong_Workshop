@@ -29,6 +29,3 @@ Nhật ký thực tập kéo dài khoảng ba tháng, từ tháng 9 đến thán
 
 **Tuần 10:** [AWS IoT Core, Lambda, API Gateway, Glue ETL & Kiến trúc E-Commerce có khả năng mở rộng (23/11/2026 – 27/11/2026)](1.10-week10/)
 
-**Tuần 11:** [Các hoạt động thực tập tiếp theo](1.11-week11/)
-
-**Tuần 12:** [Các hoạt động thực tập tiếp theo](1.12-week12/)
