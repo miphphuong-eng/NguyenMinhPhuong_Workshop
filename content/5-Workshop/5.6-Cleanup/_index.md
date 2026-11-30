@@ -15,8 +15,6 @@ Once you have completed the deployment, testing, and final evaluation of the **F
 If your internship report or workshop submission is currently under review by instructors or evaluators, **DO NOT delete these resources yet** so reviewers can access the live demo at:
 
 - **CloudFront:** https://di8pw2yp8likv.cloudfront.net
-- **API Gateway:** https://o0ffwvi2v5.execute-api.ap-southeast-1.amazonaws.com
-
 Since the AWS services in this architecture use **Serverless On-Demand / Free Tier** pricing, idle costs may be very low. However, charges may still occur from storage, logs, requests, or other active configurations.
 {{% /notice %}}
 
