@@ -1,99 +1,100 @@
 ---
-title: "Amazon S3 & CloudFront - Lưu trữ Website và phân phối HTTPS"
+title: "Amazon S3 & CloudFront - Static Web Hosting and HTTPS Distribution"
 date: 2026-11-29
 weight: 4
 chapter: false
 pre: "<b> 5.4.4. </b>"
 ---
-Đây là thành phần cuối cùng của **Luồng 2 (AWS Serverless Cloud)**, chịu trách nhiệm triển khai giao diện giám sát **React 19 + Vite** lên môi trường Cloud.
 
-Trong bước này, hệ thống kết hợp hai dịch vụ AWS:
+This is the final component of **Flow 2 (AWS Serverless Cloud)**, responsible for deploying the **React 19 + Vite** monitoring dashboard to the Cloud environment.
 
-- **Dịch vụ AWS 5 – Amazon S3:** Lưu trữ các file tĩnh đã được biên dịch từ thư mục production `dist/`.
-- **Dịch vụ AWS 6 – Amazon CloudFront:** Phân phối ứng dụng đến người dùng thông qua mạng CDN toàn cầu và cung cấp kết nối HTTPS.
+In this step, two AWS services are combined:
 
-Việc kết hợp Amazon S3 và Amazon CloudFront giúp triển khai giao diện FCAJ mà không cần duy trì máy chủ Web riêng, đồng thời hỗ trợ truy cập an toàn từ trình duyệt.
+- **AWS Service 5 – Amazon S3:** Stores the compiled production static assets generated in the `dist/` directory.
+- **AWS Service 6 – Amazon CloudFront:** Distributes the application through a global CDN and provides HTTPS connectivity.
 
-> **Tại sao HTTPS thông qua CloudFront là cần thiết?**
+Combining Amazon S3 and Amazon CloudFront allows FCAJ to deploy its monitoring interface without maintaining a dedicated Web server, while providing secure browser access.
+
+> **Why is HTTPS through CloudFront necessary?**
 >
-> Các trình duyệt hiện đại như Google Chrome và Microsoft Edge chỉ cho phép sử dụng webcam thông qua `navigator.mediaDevices.getUserMedia()` trong secure context, chẳng hạn như HTTPS hoặc `localhost`. Do đó, việc phân phối ứng dụng thông qua Amazon CloudFront với HTTPS giúp trình duyệt có thể cấp quyền truy cập camera phục vụ giám sát tài xế theo thời gian thực. Giao thức HTTPS cũng hỗ trợ bảo vệ dữ liệu trong quá trình truyền tải và cho phép ứng dụng sử dụng các tính năng Web yêu cầu secure context.
+> Modern browsers such as Google Chrome and Microsoft Edge only allow webcam access through `navigator.mediaDevices.getUserMedia()` in secure contexts, such as HTTPS or `localhost`. Therefore, delivering the application through Amazon CloudFront with HTTPS allows the browser to grant camera access for real-time driver monitoring. HTTPS also helps protect data during transmission and enables Web features that require a secure context.
 
 ---
 
-## 1. Build Frontend Production Bundle (`React 19 + Vite`)
+## 1. Build the Frontend Production Bundle (`React 19 + Vite`)
 
-Trước khi tải ứng dụng lên Amazon S3, cần kiểm tra cấu hình môi trường production để đảm bảo giao diện React kết nối đúng với Amazon API Gateway đã triển khai ở mục `5.4.3`.
+Before uploading the application to Amazon S3, verify the production environment configuration to ensure that the React frontend connects to the Amazon API Gateway deployed in Section `5.4.3`.
 
-Mở file `.env.production` bên trong thư mục `fcaj-driver-monitoring` và cấu hình:
+Open the `.env.production` file inside the `fcaj-driver-monitoring` directory and configure:
 
 ```env
 VITE_AWS_API_BASE_URL=https://o0ffwvi2v5.execute-api.ap-southeast-1.amazonaws.com
 VITE_LOCAL_API_BASE_URL=http://127.0.0.1:8000
 ```
 
-Trong đó:
+Where:
 
-- `VITE_AWS_API_BASE_URL`: Địa chỉ API Gateway được sử dụng khi ứng dụng chạy trên môi trường Cloud.
-- `VITE_LOCAL_API_BASE_URL`: Địa chỉ Backend Local được sử dụng trong môi trường phát triển.
+- `VITE_AWS_API_BASE_URL`: The API Gateway endpoint used when the application runs in the Cloud environment.
+- `VITE_LOCAL_API_BASE_URL`: The local Backend address used during development.
 
-### Các bước Build ứng dụng
+### Build the Application
 
-**Bước 1: Mở Terminal**
+**Step 1: Open a Terminal**
 
-Mở Terminal tại thư mục dự án `fcaj-driver-monitoring`.
+Open a terminal in the `fcaj-driver-monitoring` project directory.
 
-**Bước 2: Chạy lệnh Build**
+**Step 2: Run the Build Command**
 
 ```bash
 cd "C:\Users\MINH PHUONG\fcaj-driver-monitoring"
 npm run build
 ```
 
-**Bước 3: Kiểm tra thư mục `dist/`**
+**Step 3: Verify the `dist/` Directory**
 
-Sau khi lệnh `npm run build` hoàn tất, Vite tạo thư mục `dist/` chứa các tài nguyên production đã được tối ưu hóa.
+After `npm run build` completes successfully, Vite generates a `dist/` directory containing optimized production assets.
 
-Cấu trúc thư mục bao gồm:
+The directory includes:
 
-| Thành phần | Chức năng |
+| Component | Description |
 |---|---|
-| `index.html` | File HTML chính, đóng vai trò điểm khởi chạy của Single Page Application (SPA) |
-| `assets/` | Chứa các file JavaScript và CSS đã được minify, tối ưu cho môi trường production |
-| `audio/` | Chứa các file âm thanh cảnh báo tiếng Việt định dạng MP3 |
+| `index.html` | The main HTML file and entry point of the Single Page Application (SPA) |
+| `assets/` | Contains minified JavaScript and CSS bundles optimized for production |
+| `audio/` | Contains Vietnamese voice alert audio files in MP3 format |
 
-Các file âm thanh được sử dụng trong FCAJ bao gồm:
+The FCAJ application uses the following audio files:
 
 - `alert_drowsy_vi.mp3`
 - `alert_distracted_vi.mp3`
 - `alert_hardware_vi.mp3`
 - `alert_test_vi.mp3`
 
-Một số tài nguyên âm thanh có thể được nhúng dưới dạng **Base64 Data URL** trong bundle JavaScript nhằm hạn chế các request tải file âm thanh riêng biệt. Các file MP3 trong thư mục `audio/` vẫn cần được giữ lại nếu ứng dụng tham chiếu trực tiếp đến chúng.
+Some audio assets may be embedded as **Base64 Data URLs** in the JavaScript bundle to reduce separate audio file requests. The MP3 files in the `audio/` directory should still be retained if the application references them directly.
 
-Sau khi kiểm tra các tài nguyên trong `dist/`, có thể tiến hành tải toàn bộ nội dung lên Amazon S3.
+After verifying the contents of `dist/`, the production assets are ready to be uploaded to Amazon S3.
 
 ---
 
-## 2. Dịch vụ AWS 5: Amazon S3 – Lưu trữ Static Web Assets
+## 2. AWS Service 5: Amazon S3 – Host Static Web Assets
 
-Amazon S3 được sử dụng làm tầng lưu trữ các file tĩnh của ứng dụng FCAJ. Bucket được tạo với tên:
+Amazon S3 serves as the storage layer for FCAJ static web assets. The bucket created for this deployment is:
 
 `fcaj-driver-monitoring-phuong2026`
 
-Các file production như `index.html`, JavaScript, CSS và tài nguyên âm thanh sẽ được lưu trữ trong bucket này để CloudFront truy xuất và phân phối đến người dùng.
+Production files such as `index.html`, JavaScript, CSS, and audio assets are stored in this bucket so that CloudFront can retrieve and distribute them to users.
 
-### Các bước tạo S3 Bucket
+### Steps to Create the S3 Bucket
 
-**Bước 1: Truy cập Amazon S3**
+**Step 1: Access Amazon S3**
 
-- Đăng nhập vào **AWS Management Console**.
-- Chọn Region `Asia Pacific (Singapore) – ap-southeast-1`.
-- Tìm kiếm và mở **Amazon S3**.
-- Nhấn **Create bucket**.
+- Sign in to the **AWS Management Console**.
+- Select the Region `Asia Pacific (Singapore) – ap-southeast-1`.
+- Search for and open **Amazon S3**.
+- Click **Create bucket**.
 
-**Bước 2: Cấu hình Bucket**
+**Step 2: Configure the Bucket**
 
-Thiết lập các thông số sau:
+Set the following parameters:
 
 | Configuration | Value |
 |---|---|
@@ -102,19 +103,19 @@ Thiết lập các thông số sau:
 | Object Ownership | `ACLs disabled (recommended)` |
 | Default encryption | `Server-side encryption with Amazon S3 managed keys (SSE-S3)` |
 
-Đối với bucket sử dụng CloudFront Origin Access Control (OAC), nên giữ **Block Public Access** được bật để ngăn truy cập công khai trực tiếp vào các object trong S3.
+For a bucket accessed through CloudFront Origin Access Control (OAC), keep **Block Public Access** enabled to prevent direct public access to S3 objects.
 
-**Bước 3: Upload Production Files**
+**Step 3: Upload Production Files**
 
-Sau khi tạo bucket:
+After creating the bucket:
 
-1. Mở bucket `fcaj-driver-monitoring-phuong2026`.
-2. Chọn tab **Objects**.
-3. Nhấn **Upload**.
-4. Tải toàn bộ nội dung bên trong thư mục `dist/` lên thư mục gốc của bucket.
-5. Kiểm tra các object sau khi upload.
+1. Open the `fcaj-driver-monitoring-phuong2026` bucket.
+2. Navigate to the **Objects** tab.
+3. Click **Upload**.
+4. Upload all contents inside the `dist/` directory to the bucket root.
+5. Verify the uploaded objects.
 
-Cấu trúc object trong S3 cần có dạng:
+The S3 object structure should look like this:
 
 ```text
 fcaj-driver-monitoring-phuong2026/
@@ -129,59 +130,59 @@ fcaj-driver-monitoring-phuong2026/
     └── alert_test_vi.mp3
 ```
 
-*Lưu ý: Tên file trong thư mục `assets/` có thể thay đổi theo từng lần build do Vite tạo hash cho các tài nguyên.*
+*Note: Filenames inside the `assets/` directory may change between builds because Vite generates hashed filenames for production assets.*
 
-### Upload bằng AWS CLI
+### Upload Using AWS CLI
 
-Ngoài thao tác trên AWS Console, có thể đồng bộ thư mục `dist/` lên S3 bằng AWS CLI:
+In addition to the AWS Console, AWS CLI can synchronize the `dist/` directory with S3:
 
 ```bash
 aws s3 sync dist/ s3://fcaj-driver-monitoring-phuong2026 --delete --region ap-southeast-1
 ```
 
-Trong đó:
+Where:
 
-- `dist/`: Thư mục chứa production bundle.
-- `s3://fcaj-driver-monitoring-phuong2026`: Bucket đích.
-- `--delete`: Xóa các object cũ trên S3 không còn tồn tại trong thư mục nguồn.
-- `--region ap-southeast-1`: Chỉ định AWS Region.
+- `dist/`: The directory containing the production bundle.
+- `s3://fcaj-driver-monitoring-phuong2026`: The destination bucket.
+- `--delete`: Removes objects from S3 that no longer exist in the source directory.
+- `--region ap-southeast-1`: Specifies the AWS Region.
 
 <div style="text-align: center; margin: 20px 0;">
-  <img src="/NguyenMinhPhuong_Workshop/images/12-s3-static-hosting.png" alt="Các production web assets được lưu trữ trong Amazon S3 bucket fcaj-driver-monitoring-phuong2026" style="width: 92%; max-width: 1020px; border-radius: 8px;">
-  <p><em>Hình 11. Các tài nguyên production của ứng dụng, bao gồm index.html và thư mục assets, được lưu trữ trong Amazon S3 bucket fcaj-driver-monitoring-phuong2026 tại Region ap-southeast-1.</em></p>
+  <img src="/NguyenMinhPhuong_Workshop/images/12-s3-static-hosting.png" alt="Production web assets stored in Amazon S3 bucket fcaj-driver-monitoring-phuong2026" style="width: 92%; max-width: 1020px; border-radius: 8px;">
+  <p><em>Figure 11. Production web assets, including index.html and the assets directory, stored in the Amazon S3 bucket fcaj-driver-monitoring-phuong2026 in the ap-southeast-1 Region.</em></p>
 </div>
 
 ---
 
-## 3. Dịch vụ AWS 6: Amazon CloudFront – Global HTTPS CDN Distribution (`E1KN2MX5SSCDN2`)
+## 3. AWS Service 6: Amazon CloudFront – Global HTTPS CDN Distribution (`E1KN2MX5SSCDN2`)
 
-Sau khi tải các tài nguyên production lên Amazon S3, bước tiếp theo là cấu hình **Amazon CloudFront Distribution** để phân phối ứng dụng thông qua HTTPS.
+After uploading the production assets to Amazon S3, the next step is to configure an **Amazon CloudFront Distribution** to deliver the application over HTTPS.
 
-CloudFront hoạt động như một Content Delivery Network (CDN), giúp phân phối nội dung từ các Edge Location gần người dùng hơn, giảm độ trễ truy cập và hỗ trợ tăng tốc độ tải giao diện.
+CloudFront operates as a Content Delivery Network (CDN), distributing content through Edge Locations closer to users. This reduces access latency and improves frontend loading performance.
 
-### Các bước tạo CloudFront Distribution
+### Steps to Create a CloudFront Distribution
 
-**Bước 1: Tạo Distribution**
+**Step 1: Create a Distribution**
 
-- Mở **Amazon CloudFront** trong AWS Management Console.
-- Nhấn **Create distribution**.
+- Open **Amazon CloudFront** in the AWS Management Console.
+- Click **Create distribution**.
 
-**Bước 2: Cấu hình Origin**
+**Step 2: Configure the Origin**
 
-Tại mục **Origin**, thiết lập:
+Under **Origin**, configure:
 
 | Configuration | Value |
 |---|---|
 | Origin domain | `fcaj-driver-monitoring-phuong2026.s3.ap-southeast-1.amazonaws.com` |
 | Origin access | Origin Access Control (OAC) |
 
-Sử dụng **Origin Access Control (OAC)** để CloudFront truy cập các object trong S3 một cách an toàn mà không cần bật quyền truy cập công khai cho bucket.
+Use **Origin Access Control (OAC)** to allow CloudFront to securely access S3 objects without enabling public access to the bucket.
 
-Sau khi tạo Distribution, cần đảm bảo bucket policy của S3 cho phép đúng CloudFront Distribution truy cập thông qua OAC.
+After creating the Distribution, ensure that the S3 bucket policy allows the corresponding CloudFront Distribution to access the bucket through OAC.
 
-**Bước 3: Cấu hình Default Cache Behavior**
+**Step 3: Configure Default Cache Behavior**
 
-Tại mục **Default cache behavior**, thiết lập:
+Under **Default cache behavior**, configure:
 
 | Configuration | Value |
 |---|---|
@@ -189,40 +190,40 @@ Tại mục **Default cache behavior**, thiết lập:
 | Allowed HTTP methods | `GET, HEAD, OPTIONS` |
 | Cache policy | `CachingOptimized` |
 
-Với cấu hình này, các request HTTP từ trình duyệt sẽ được chuyển hướng sang HTTPS. CloudFront cũng sử dụng cache để giảm số lần truy xuất trực tiếp đến S3.
+With this configuration, HTTP requests from browsers are redirected to HTTPS. CloudFront also caches content to reduce direct requests to S3.
 
-**Bước 4: Cấu hình Default Root Object**
+**Step 4: Configure the Default Root Object**
 
-Tại mục **Settings**, nhập:
+Under **Settings**, enter:
 
 `index.html`
 
-Cấu hình này cho phép CloudFront trả về trang chính khi người dùng truy cập domain mà không chỉ định đường dẫn cụ thể.
+This setting allows CloudFront to return the main application page when users access the distribution domain without specifying a particular path.
 
-**Bước 5: Cấu hình SPA Routing bằng Custom Error Responses**
+**Step 5: Configure SPA Routing Using Custom Error Responses**
 
-Do FCAJ sử dụng React Single Page Application (SPA), các đường dẫn phía frontend được xử lý bởi React Router thay vì tồn tại dưới dạng file riêng trên S3.
+Because FCAJ uses a React Single Page Application (SPA), frontend routes are handled by React Router rather than existing as individual files in S3.
 
-Khi người dùng tải lại trang bằng phím `F5` tại một đường dẫn nội bộ, CloudFront có thể nhận phản hồi `403 Forbidden` hoặc `404 Not Found` từ S3 nếu object tương ứng không tồn tại.
+When users refresh an internal frontend route using `F5`, CloudFront may receive a `403 Forbidden` or `404 Not Found` response from S3 if the corresponding object does not exist.
 
-Để hỗ trợ client-side routing, cấu hình **Custom error responses** trong CloudFront:
+To support client-side routing, configure **Custom error responses** in CloudFront:
 
 | HTTP Error Code | Response Page Path | HTTP Response Code |
 |---|---|---|
 | `403 (Forbidden)` | `/index.html` | `200 (OK)` |
 | `404 (Not Found)` | `/index.html` | `200 (OK)` |
 
-Cấu hình này cho phép CloudFront trả về `index.html` khi nhận lỗi 403 hoặc 404, sau đó React Router xử lý đường dẫn tương ứng trên trình duyệt.
+This configuration allows CloudFront to return `index.html` when it receives a 403 or 404 response. React Router then handles the requested frontend path in the browser.
 
-**Bước 6: Hoàn tất Distribution**
+**Step 6: Complete the Distribution**
 
-Sau khi hoàn tất cấu hình:
+After completing the configuration:
 
-- Kiểm tra lại Origin và Cache Behavior.
-- Tạo Distribution.
-- Chờ Distribution chuyển sang trạng thái `Enabled` và quá trình triển khai hoàn tất.
+- Review the Origin and Cache Behavior settings.
+- Create the Distribution.
+- Wait until the Distribution reaches the `Enabled` status and deployment is complete.
 
-Thông tin Distribution được sử dụng trong FCAJ:
+The FCAJ deployment uses the following Distribution information:
 
 | Configuration | Value |
 |---|---|
@@ -230,20 +231,20 @@ Thông tin Distribution được sử dụng trong FCAJ:
 | Distribution Domain Name | `https://di8pw2yp8likv.cloudfront.net` |
 | Origin | `fcaj-driver-monitoring-phuong2026.s3.ap-southeast-1.amazonaws.com` |
 
-Ứng dụng có thể được truy cập tại:
+The application can be accessed at:
 
 `https://di8pw2yp8likv.cloudfront.net`
 
 <div style="text-align: center; margin: 20px 0;">
-  <img src="/NguyenMinhPhuong_Workshop/images/13-cloudfront-distribution.png" alt="Amazon CloudFront Distribution E1KN2MX5SSCDN2 phân phối ứng dụng FCAJ qua HTTPS" style="width: 92%; max-width: 1020px; border-radius: 8px;">
-  <p><em>Hình 12. Amazon CloudFront Distribution E1KN2MX5SSCDN2 ở trạng thái Enabled, phân phối ứng dụng FCAJ thông qua domain HTTPS di8pw2yp8likv.cloudfront.net.</em></p>
+  <img src="/NguyenMinhPhuong_Workshop/images/13-cloudfront-distribution.png" alt="Amazon CloudFront Distribution E1KN2MX5SSCDN2 delivering the FCAJ application over HTTPS" style="width: 92%; max-width: 1020px; border-radius: 8px;">
+  <p><em>Figure 12. Amazon CloudFront Distribution E1KN2MX5SSCDN2 in Enabled status, delivering the FCAJ application through the HTTPS domain di8pw2yp8likv.cloudfront.net.</em></p>
 </div>
 
 ### CloudFront Cache Invalidation
 
-Mỗi khi cập nhật production build và upload phiên bản mới lên S3, CloudFront có thể tiếp tục phân phối các tài nguyên đang được lưu trong cache.
+Whenever a new production build is uploaded to S3, CloudFront may continue serving assets stored in its cache.
 
-Để yêu cầu CloudFront làm mới nội dung, tạo **Cache Invalidation** cho toàn bộ đường dẫn:
+To request CloudFront to refresh the content, create a **Cache Invalidation** for all paths:
 
 ```bash
 aws cloudfront create-invalidation \
@@ -251,49 +252,49 @@ aws cloudfront create-invalidation \
   --paths "/*"
 ```
 
-Trong đó:
+Where:
 
-- `--distribution-id`: ID của CloudFront Distribution.
-- `--paths "/*"`: Yêu cầu CloudFront vô hiệu hóa cache cho tất cả đường dẫn.
+- `--distribution-id`: The ID of the CloudFront Distribution.
+- `--paths "/*"`: Requests cache invalidation for all paths.
 
-Sau khi quá trình Invalidation hoàn tất, CloudFront sẽ lấy lại các tài nguyên cần thiết từ S3 theo cấu hình cache.
+After the invalidation process is completed, CloudFront retrieves the required assets from S3 according to the configured cache behavior.
 
 ---
 
-## 4. Kết quả triển khai và vai trò trong kiến trúc FCAJ
+## 4. Deployment Results and Role in the FCAJ Architecture
 
-Sau khi hoàn thành cấu hình Amazon S3 và Amazon CloudFront, giao diện React Dashboard đã có hạ tầng lưu trữ và phân phối trên AWS Cloud.
+After completing the Amazon S3 and Amazon CloudFront configurations, the React Dashboard has a cloud-based storage and distribution infrastructure.
 
-**Kết quả triển khai:**
+**Deployment Results:**
 
-- Build thành công production bundle từ dự án `React 19 + Vite`.
-- Tạo S3 bucket `fcaj-driver-monitoring-phuong2026` tại Region `ap-southeast-1`.
-- Upload các tài nguyên production từ thư mục `dist/` lên S3.
-- Cấu hình CloudFront Distribution với ID `E1KN2MX5SSCDN2`.
-- Sử dụng Origin Access Control (OAC) để bảo vệ quyền truy cập S3 thông qua CloudFront.
-- Bật chuyển hướng HTTP sang HTTPS.
-- Cấu hình `index.html` làm Default Root Object.
-- Thiết lập Custom Error Responses để hỗ trợ React SPA routing.
-- Sử dụng Cache Invalidation để làm mới nội dung sau khi triển khai phiên bản mới.
+- Successfully built the production bundle from the `React 19 + Vite` project.
+- Created the `fcaj-driver-monitoring-phuong2026` S3 bucket in the `ap-southeast-1` Region.
+- Uploaded production assets from the `dist/` directory to S3.
+- Configured the CloudFront Distribution with ID `E1KN2MX5SSCDN2`.
+- Used Origin Access Control (OAC) to secure S3 access through CloudFront.
+- Enabled HTTP-to-HTTPS redirection.
+- Configured `index.html` as the Default Root Object.
+- Configured Custom Error Responses to support React SPA routing.
+- Used Cache Invalidation to refresh content after deploying a new frontend version.
 
-**Vai trò của hai dịch vụ trong FCAJ:**
+**Role of Each Service in FCAJ:**
 
-| Thành phần | Vai trò |
+| Component | Responsibility |
 |---|---|
-| Amazon S3 | Lưu trữ HTML, JavaScript, CSS và các tài nguyên tĩnh của React Dashboard |
-| Amazon CloudFront | Phân phối nội dung qua CDN và cung cấp HTTPS |
-| Origin Access Control | Kiểm soát quyền truy cập từ CloudFront đến S3 |
-| CloudFront Cache | Lưu trữ tạm thời tài nguyên tại Edge Locations để tăng tốc độ tải |
-| Cache Invalidation | Làm mới nội dung được lưu trong CloudFront sau mỗi lần cập nhật |
+| Amazon S3 | Stores HTML, JavaScript, CSS, and static React Dashboard assets |
+| Amazon CloudFront | Distributes content through a CDN and provides HTTPS |
+| Origin Access Control | Controls CloudFront access to S3 |
+| CloudFront Cache | Temporarily stores assets at Edge Locations to improve loading performance |
+| Cache Invalidation | Refreshes CloudFront cached content after updates |
 
-**Luồng triển khai và truy cập ứng dụng:**
+**Application Deployment and Access Flow:**
 
-1. Developer chạy `npm run build` để tạo production bundle trong thư mục `dist/`.
-2. Các tài nguyên production được upload lên Amazon S3 bucket `fcaj-driver-monitoring-phuong2026`.
-3. Amazon CloudFront truy xuất nội dung từ S3 thông qua Origin Access Control.
-4. Người dùng truy cập React Dashboard thông qua domain HTTPS của CloudFront.
-5. Trình duyệt tải các file HTML, JavaScript, CSS và tài nguyên âm thanh từ CloudFront.
-6. Giao diện React gửi request đến Amazon API Gateway để đọc dữ liệu giám sát từ Cloud.
-7. CloudFront Cache Invalidation được thực hiện khi cần phân phối phiên bản frontend mới.
+1. The developer runs `npm run build` to generate the production bundle in the `dist/` directory.
+2. Production assets are uploaded to the Amazon S3 bucket `fcaj-driver-monitoring-phuong2026`.
+3. Amazon CloudFront retrieves content from S3 through Origin Access Control.
+4. Users access the React Dashboard through the CloudFront HTTPS domain.
+5. The browser loads HTML, JavaScript, CSS, and audio assets from CloudFront.
+6. The React frontend sends requests to Amazon API Gateway to retrieve monitoring data from the Cloud.
+7. CloudFront Cache Invalidation is performed whenever a new frontend version needs to be distributed.
 
-**Kết luận:** Việc triển khai Amazon S3 và Amazon CloudFront hoàn thiện tầng lưu trữ và phân phối giao diện Web của FCAJ. S3 đảm nhiệm lưu trữ production assets, trong khi CloudFront cung cấp khả năng phân phối nội dung qua HTTPS, hỗ trợ SPA routing và tăng tốc độ truy cập. Đặc biệt, HTTPS là điều kiện quan trọng để trình duyệt cho phép ứng dụng sử dụng webcam trong quá trình giám sát tài xế theo thời gian thực.
+**Conclusion:** Implementing Amazon S3 and Amazon CloudFront completes the Web hosting and content distribution layer of FCAJ. S3 stores the production assets, while CloudFront provides HTTPS delivery, SPA routing support, and improved access performance. In particular, HTTPS is essential for allowing browsers to access the webcam during real-time driver monitoring.
