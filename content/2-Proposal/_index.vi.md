@@ -33,7 +33,7 @@ Ngay khi hành vi nguy hiểm vượt ngưỡng thời gian an toàn, ứng dụ
 - Giám sát nhật ký thực thi, chỉ số vận hành và kiểm soát ngân sách với **Amazon CloudWatch** và **AWS Budgets**.
 
 ### 1.4. Giới hạn Phạm vi Đề xuất (Scope Limitations)
-Trong khuôn khổ 12 tuần thực tập, dự án tập trung hoàn thiện ứng dụng Web & FastAPI Hybrid Edge–Cloud vận hành trên máy tính biên (Windows/macOS/Linux) sử dụng Webcam tiêu chuẩn (`720p/1080p @ 30 FPS`) kết nối với hạ tầng **AWS Serverless** tại `ap-southeast-1`. Các tính năng can thiệp phần cứng phanh ECU qua mạng CAN-bus thực tế trên ô tô, chế tạo camera hồng ngoại (IR) ban đêm chuyên dụng, ứng dụng di động thuần (Native iOS/Android) và triển khai DynamoDB Global Tables đa vùng sẽ thuộc lộ trình mở rộng tiếp theo.
+Trong khuôn khổ giai đoạn 10 tuần phát triển, dự án tập trung hoàn thiện ứng dụng Web & FastAPI Hybrid Edge–Cloud vận hành trên máy tính biên (Windows/macOS/Linux) sử dụng Webcam tiêu chuẩn (`720p/1080p @ 30 FPS`) kết nối với hạ tầng **AWS Serverless** tại `ap-southeast-1`. Các tính năng can thiệp phần cứng phanh ECU qua mạng CAN-bus thực tế trên ô tô, chế tạo camera hồng ngoại (IR) ban đêm chuyên dụng, ứng dụng di động thuần (Native iOS/Android) và triển khai DynamoDB Global Tables đa vùng sẽ thuộc lộ trình mở rộng tiếp theo.
 
 ---
 
@@ -133,22 +133,20 @@ Các trình duyệt hiện đại chặn hoàn toàn quyền mở Camera (`getUs
 
 ---
 
-## 5. Lộ trình Thực hiện Dự án (12 Tuần)
+## 5. Lộ trình Thực hiện Dự án (10 Tuần)
 
 | Thời gian | Trọng tâm | Công việc Chính | Kết quả Đạt được (Deliverables) |
 | :--- | :--- | :--- | :--- |
-| **Tuần 1** | **Nghiên cứu Cloud & Khảo sát Bài toán** | Khảo sát bài toán tai nạn do buồn ngủ/mất tập trung; tìm hiểu hạ tầng AWS toàn cầu, bảo mật IAM và tính khả thi của kiến trúc Hybrid Edge–Cloud. | Xác định phạm vi dự án & nền tảng kiến thức AWS. |
-| **Tuần 2** | **Phân tích Yêu cầu & Thiết kế Kiến trúc** | Phân định ranh giới Flow 1 (Edge AI) và Flow 2 (AWS Serverless); vẽ sơ đồ kiến trúc 17 bước và thiết kế lược đồ bảng DynamoDB. | Đặc tả yêu cầu & Sơ đồ kiến trúc Hybrid Edge–Cloud. |
-| **Tuần 3** | **Nghiên cứu Mô hình Thị giác Máy tính** | Đánh giá `MediaPipe Face Landmarker` (478 điểm mốc 3D) và huấn luyện/tinh chỉnh `PyTorch MobileNetV3-Small` phân loại vùng mắt $64 \times 64$. | Trọng số mô hình `face_landmarker.task` & `mobilenet_webcam.pth`. |
-| **Tuần 4** | **Khởi tạo Repo & Module Trích xuất Đặc trưng** | Tạo GitHub Repo (`fcaj-driver-monitoring`); lập trình thuật toán tính `EAR`, `MAR`, `3D Head Pose (Pitch, Yaw, Roll)` và `EyeROIPreprocessorV2`. | Bộ module trích xuất đặc trưng không gian (`src/`). |
-| **Tuần 5** | **Driver State Engine & FastAPI Backend** | Xây dựng bộ quy tắc thời gian `DriverStateEngine` (`1.4s` nhắm mắt, `0.70s` ngáp, `3.0s` quay đầu), bù góc Pitch khi ngáp và API FastAPI (`/api/v1/inference/frame`). | Máy chủ FastAPI AI vận hành tại Port `8000` kèm Swagger UI. |
-| **Tuần 6** | **Giao diện React 19 & Trang Edge Monitor** | Phát triển giao diện `React 19 + Vite`, khung hình Webcam trực tiếp trên `Edge Monitor`, đồng hồ đo sinh trắc học và hiệu chuẩn góc đầu 1-Click. | Giao diện `Edge Monitor` kết nối thời gian thực với FastAPI. |
-| **Tuần 7** | **Giọng nói Tiếng Việt & Bộ đệm Offline** | Tạo 5 file âm thanh cảnh báo giọng nói tiếng Việt `.mp3`, nhúng Base64 Data URL, tích hợp `Edge Watchdog` và bộ đệm ngoại tuyến `data/driver_events.json`. | Cảnh báo giọng nói tiếng Việt `< 30 ms` & bộ đệm sống sót khi mất mạng. |
-| **Tuần 8** | **Amazon DynamoDB & AWS Lambda + IAM** | Tạo bảng `DriverMonitoringEvents` (`driver_id` PK, `timestamp` SK) tại `ap-southeast-1`; viết hàm `DriverEventWriter` & `DriverEventReader` (`Python 3.12`) kèm IAM Role. | Tầng cơ sở dữ liệu và xử lý Serverless hoạt động trên AWS. |
-| **Tuần 9** | **Amazon API Gateway & Đồng bộ Hai chiều** | Tạo HTTP API `fcaj-driver-monitoring-api` (`o0ffwvi2v5`), cấu hình route `POST /events` & `GET /events`, bật CORS và nối với tiến trình đồng bộ nền tại Edge. | Đồng bộ sự kiện hai chiều thông suốt giữa Edge và AWS Cloud. |
-| **Tuần 10** | **Xác thực SHA-256 & Khôi phục Gmail OTP** | Lập trình đăng ký/đăng nhập `SHA-256`, đồng bộ tài khoản qua DynamoDB (`__fcaj_users_registry__`) và gửi mã OTP 6 số qua Gmail SMTP (`__fcaj_otp_queue__`). | Hệ thống xác thực tài xế & khôi phục mật khẩu OTP toàn trình. |
-| **Tuần 11** | **Amazon S3, CloudFront HTTPS & Analytics** | Build bản Production (`npm run build`), tải lên S3 (`fcaj-driver-monitoring-phuong2026`), cấu hình CloudFront HTTPS (`E1KN2MX5SSCDN2`) và hoàn thiện `Dashboard`, `Event History`, `Analytics`. | Ứng dụng Web chạy trực tuyến tại `https://di8pw2yp8likv.cloudfront.net`. |
-| **Tuần 12** | **CloudWatch, Kiểm thử & Hoàn thiện Báo cáo** | Kiểm tra CloudWatch Log Groups, cấu hình CloudWatch Alarms, tính chi phí trên AWS Pricing Calculator (`$2.60/tháng`) và hoàn thiện báo cáo Hugo song ngữ. | Hệ thống FCAJ hoàn chỉnh & Báo cáo thực tập toàn diện. |
+| **Tuần 1** | **Nghiên cứu Cloud & Khảo sát Bài toán** | Khảo sát bài toán tai nạn do buồn ngủ và mất tập trung; nghiên cứu hạ tầng AWS toàn cầu, bảo mật IAM và tính khả thi của mô hình Hybrid Edge–Cloud. | Xác định phạm vi dự án & định hướng kiến trúc AWS. |
+| **Tuần 2** | **Phân tích Yêu cầu & Thiết kế Kiến trúc** | Phân định ranh giới Flow 1 (Edge AI) và Flow 2 (AWS Serverless); thiết kế sơ đồ kiến trúc 17 bước và lược đồ bảng DynamoDB. | Đặc tả yêu cầu & Sơ đồ kiến trúc Hybrid Edge–Cloud. |
+| **Tuần 3** | **Mô hình AI & Trích xuất Đặc trưng Không gian** | Khởi tạo GitHub Repo (`fcaj-driver-monitoring`); tích hợp `MediaPipe Face Landmarker` (478 điểm mốc 3D) và `PyTorch MobileNetV3-Small`; tính toán `EAR`, `MAR`, `3D Head Pose`. | Trọng số mô hình (`models/`) & module trích xuất đặc trưng (`src/`). |
+| **Tuần 4** | **Driver State Engine & FastAPI Backend** | Xây dựng bộ quy tắc thời gian `DriverStateEngine` (`1.4s` nhắm mắt, `0.70s` ngáp, `3.0s` quay đầu), bù góc Pitch khi ngáp và API FastAPI (`/api/v1/inference/frame`). | Máy chủ FastAPI AI vận hành tại Port `8000` kèm Swagger UI. |
+| **Tuần 5** | **Giao diện React 19 & Trang Edge Monitor** | Phát triển giao diện `React 19 + Vite`, khung hình Webcam trực tiếp trên `Edge Monitor`, đồng hồ đo sinh trắc học và hiệu chuẩn góc đầu 1-Click. | Giao diện `Edge Monitor` kết nối thời gian thực với FastAPI. |
+| **Tuần 6** | **Giọng nói Tiếng Việt & Bộ đệm Offline** | Tạo 5 file âm thanh cảnh báo giọng nói tiếng Việt `.mp3`, nhúng Base64 Data URL, tích hợp `Edge Watchdog` và bộ đệm ngoại tuyến `data/driver_events.json` (`ERR-08`). | Cảnh báo giọng nói tiếng Việt `< 30 ms` & bộ đệm sống sót khi mất mạng. |
+| **Tuần 7** | **Amazon DynamoDB & AWS Lambda + IAM** | Tạo bảng `DriverMonitoringEvents` (`driver_id` PK, `timestamp` SK) tại `ap-southeast-1`; triển khai hàm `DriverEventWriter` & `DriverEventReader` (`Python 3.12`) kèm IAM Role. | Tầng cơ sở dữ liệu và xử lý Serverless hoạt động trên AWS. |
+| **Tuần 8** | **API Gateway, Xác thực & Gmail OTP** | Tạo HTTP API `fcaj-driver-monitoring-api` (`o0ffwvi2v5`), cấu hình route `POST /events` & `GET /events` và CORS; lập trình xác thực `SHA-256` và khôi phục OTP Gmail SMTP. | Đồng bộ sự kiện và tài khoản hai chiều giữa Edge và AWS Cloud. |
+| **Tuần 9** | **Amazon S3, CloudFront HTTPS & Analytics** | Build bản Production (`npm run build`), tải lên S3 (`fcaj-driver-monitoring-phuong2026`), cấu hình CloudFront HTTPS (`E1KN2MX5SSCDN2`) và hoàn thiện `Dashboard`, `Event History`, `Analytics`. | Ứng dụng Web chạy trực tuyến tại `https://di8pw2yp8likv.cloudfront.net`. |
+| **Tuần 10** | **CloudWatch, Kiểm thử & Hoàn thiện Báo cáo** | Kiểm tra CloudWatch Log Groups & Alarms, tính chi phí trên AWS Pricing Calculator (`$2.60/tháng`), kiểm thử toàn trình và hoàn thiện tài liệu Hugo song ngữ. | Hệ thống FCAJ hoàn chỉnh & Báo cáo thực tập toàn diện. |
 
 ---
 
@@ -208,13 +206,15 @@ Nhờ quyết định kiến trúc đặt toàn bộ quá trình suy luận th�
 | **4** | **Trình duyệt chặn quyền mở Webcam hoặc Audio trên Cloud** | Cao | Trung bình | Cao | Phân phối giao diện Web qua **Amazon CloudFront HTTPS (`TLS 1.2/1.3`)** để đáp ứng chuẩn bảo mật `WebRTC`; nhúng sẵn giọng nói tiếng Việt dạng Base64 Data URL. |
 | **5** | **Lỗi chặn truy cập liên miền (CORS) hoặc lỗi kiểu số thực DynamoDB** | Trung bình | Trung bình | Trung bình | Cấu hình rõ Header CORS (`GET, POST, OPTIONS`) trên API Gateway và chuyển đổi số thực `float` sang `Decimal` trong hàm Lambda `DriverEventWriter` / `DriverEventReader`. |
 | **6** | **Mất kết nối Webcam hoặc dừng máy chủ AI cục bộ (`ERR-01/04`)** | Cao | Thấp | Trung bình | Tích hợp bộ giám sát **Edge Watchdog** phát hiện ngay sự cố mất kết nối thiết bị và phát âm thanh cảnh báo lỗi phần cứng tiếng Việt. |
-| **7** | **Tăng đột biến lưu lượng API gây vượt ngân sách AWS** | Trung bình | Thấp | Trung bình | Áp dụng phân quyền IAM tối thiểu, chống gửi trùng lặp sự kiện tại biên, bật CloudWatch Alarms và kiểm soát hạn mức chi tiêu qua **AWS Budgets**. |
+| **7** | **Mở rộng phạm vi quá mức làm trễ tiến độ 10 tuần** | Cao | Trung bình | Cao | Ưu tiên hoàn thiện luồng cốt lõi (`Flow 1 Edge AI` + `Flow 2 6 Dịch vụ AWS`); khóa phạm vi Demo sớm và chuyển các tích hợp phần cứng ô tô nâng cao sang giai đoạn sau. |
 
 ---
 
 ## 8. Kết luận & Kết quả Kỳ vọng (Conclusion & Expected Outcomes)
 
 **FCAJ – Hệ thống Phát hiện Tài xế Buồn ngủ & Mất tập trung** minh chứng hiệu quả của việc kết hợp **Trí tuệ nhân tạo tại thiết bị biên (Local Edge AI)** với **Hạ tầng Đám mây Không máy chủ (AWS Serverless Cloud)** để giải quyết bài toán an toàn giao thông thực tiễn. Việc giữ toàn bộ quá trình xử lý thị giác máy tính tốc độ cao (`MediaPipe Face Landmarker` + `MobileNetV3-Small`) và cảnh báo giọng nói tiếng Việt tại biên (`< 30 ms`), đồng thời khai thác **Amazon DynamoDB, AWS Lambda, AWS IAM, Amazon API Gateway, Amazon S3, Amazon CloudFront và Amazon CloudWatch** để lưu trữ, phân tích và phân phối Dashboard toàn cầu giúp hệ thống đạt được tốc độ phản ứng tức thời, khả năng sống sót khi mất mạng, bảo mật quyền riêng tư tuyệt đối và chi phí vận hành siêu tiết kiệm (`~$2.60/tháng`).
+
+Sau khi hoàn thành lộ trình 10 tuần phát triển, dự án bàn giao một hệ thống hoạt động thực tế hoàn chỉnh từ nhận diện sinh trắc học thời gian thực, phát cảnh báo giọng nói tiếng Việt, lưu đệm ngoại tuyến đến quản trị dữ liệu tập trung trên AWS.
 
 | Nhóm Kết quả Bàn giao | Mục tiêu Đạt được |
 | :--- | :--- |
